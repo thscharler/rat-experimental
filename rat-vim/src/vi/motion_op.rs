@@ -1,8 +1,8 @@
 use crate::vi::query::*;
 use crate::vi::{Motion, TxtObj};
 use crate::{SearchError, VI};
-use rat_text::TextPosition;
-use rat_text::text_area::TextAreaState;
+use rat_widget::text::TextPosition;
+use rat_widget::textarea::TextAreaState;
 use std::ops::Range;
 
 pub fn start_end_to_range(

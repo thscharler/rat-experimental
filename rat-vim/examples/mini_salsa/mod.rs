@@ -9,12 +9,12 @@ use crossterm::event::{
 #[cfg(not(windows))]
 use crossterm::terminal::supports_keyboard_enhancement;
 use log::error;
-use rat_event::util::set_have_keyboard_enhancement;
-use rat_event::{HandleEvent, Outcome, Regular};
-use rat_focus::Focus;
 use rat_theme4::palette::Colors;
 use rat_theme4::theme::SalsaTheme;
 use rat_theme4::{RatWidgetColor, StyleName, create_salsa_theme, salsa_themes};
+use rat_widget::event::util::set_have_keyboard_enhancement;
+use rat_widget::event::{HandleEvent, Outcome, Regular};
+use rat_widget::focus::Focus;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
 use ratatui_core::style::{Color, Style};

@@ -2,8 +2,8 @@ use crate::vi::motion_op::{motion_end_position, motion_start_position, start_end
 use crate::vi::query::*;
 use crate::vi::{Mark, Motion, SyncRanges};
 use crate::{SearchError, VI};
-use rat_text::text_area::TextAreaState;
-use rat_text::{TextPosition, upos_type};
+use rat_widget::text::{TextPosition, upos_type};
+use rat_widget::textarea::TextAreaState;
 use std::mem;
 use std::ops::Range;
 

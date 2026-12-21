@@ -1,5 +1,5 @@
 use crate::vi::VI;
-use rat_text::text_area::TextAreaState;
+use rat_widget::textarea::TextAreaState;
 
 pub fn scroll_to_search_idx(state: &mut TextAreaState, vi: &mut VI) {
     if let Some(idx) = vi.matches.idx {

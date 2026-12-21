@@ -1,6 +1,6 @@
 use lipsum::lipsum;
-use rat_text::TextRange;
-use rat_text::text_area::TextAreaState;
+use rat_widget::text::TextRange;
+use rat_widget::textarea::TextAreaState;
 use ropey::{Rope, RopeBuilder};
 use std::ops::Range;
 

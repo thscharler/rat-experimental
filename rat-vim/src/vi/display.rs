@@ -1,6 +1,6 @@
 use crate::vi::query::{q_find_idx, q_search_idx};
 use crate::vi::{Direction, SyncRanges, VI};
-use rat_text::text_area::TextAreaState;
+use rat_widget::textarea::TextAreaState;
 
 pub fn display_visual(state: &mut TextAreaState, vi: &mut VI) {
     match vi.visual.sync {

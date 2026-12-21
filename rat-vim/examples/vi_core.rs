@@ -4,17 +4,17 @@ use crate::text_samples::{
     sample_medium, sample_rust, sample_scott_1,
 };
 use log::{debug, warn};
-use rat_event::{HandleEvent, Outcome, Regular, ct_event, try_flow};
-use rat_focus::{Focus, FocusBuilder};
-use rat_scrolled::{Scroll, ScrollbarPolicy};
-use rat_text::clipboard::{Clipboard, ClipboardError, set_global_clipboard};
-use rat_text::line_number::{LineNumberState, LineNumbers};
-use rat_text::text_area::{TextArea, TextAreaState, TextWrap};
-use rat_text::{HasScreenCursor, TextPosition, upos_type};
 use rat_theme4::StyleName;
 use rat_theme4::palette::Colors;
 use rat_vim::VI;
 use rat_vim::vi_status_line::VIStatusLine;
+use rat_widget::event::{HandleEvent, Outcome, Regular, ct_event, try_flow};
+use rat_widget::focus::{Focus, FocusBuilder};
+use rat_widget::line_number::{LineNumberState, LineNumbers};
+use rat_widget::scrolled::{Scroll, ScrollbarPolicy};
+use rat_widget::text::clipboard::{Clipboard, ClipboardError, set_global_clipboard};
+use rat_widget::text::{HasScreenCursor, TextPosition, upos_type};
+use rat_widget::textarea::{TextArea, TextAreaState, TextWrap};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
 use ratatui_core::style::Style;

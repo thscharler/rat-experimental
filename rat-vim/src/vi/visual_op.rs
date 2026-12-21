@@ -2,8 +2,8 @@ use crate::SearchError;
 use crate::vi::motion_op::motion_end_position;
 use crate::vi::query::*;
 use crate::vi::{Mark, Mode, Motion, VI};
-use rat_text::TextPosition;
-use rat_text::text_area::TextAreaState;
+use rat_widget::text::TextPosition;
+use rat_widget::textarea::TextAreaState;
 
 pub fn visual_move(
     mul: u32,

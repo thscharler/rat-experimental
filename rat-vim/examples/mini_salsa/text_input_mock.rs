@@ -1,12 +1,12 @@
 #![allow(dead_code)]
 
 use crate::mini_salsa::_private::NonExhaustive;
-use rat_event::{HandleEvent, MouseOnly, Outcome, Regular};
-use rat_focus::{FocusBuilder, FocusFlag, HasFocus};
-use rat_reloc::{RelocatableState, relocate_area};
-use rat_text::HasScreenCursor;
 use rat_theme4::StyleName;
 use rat_theme4::theme::SalsaTheme;
+use rat_widget::event::{HandleEvent, MouseOnly, Outcome, Regular};
+use rat_widget::focus::{FocusBuilder, FocusFlag, HasFocus};
+use rat_widget::reloc::{RelocatableState, relocate_area};
+use rat_widget::text::HasScreenCursor;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use ratatui_core::style::Style;

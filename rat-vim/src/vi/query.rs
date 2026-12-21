@@ -1,7 +1,7 @@
 use crate::vi::{Direction, Finds, Mark, Matches, SyncRanges, TxtObj};
 use crate::{SearchError, VI, ctrl};
-use rat_text::text_area::TextAreaState;
-use rat_text::{Cursor, Grapheme, TextPosition, TextRange, upos_type};
+use rat_widget::text::{Cursor, Grapheme, TextPosition, TextRange, upos_type};
+use rat_widget::textarea::TextAreaState;
 use regex_cursor::engines::dfa::{Regex, find_iter};
 use regex_cursor::{Input, RopeyCursor};
 use std::cmp::min;
@@ -166,6 +166,9 @@ pub fn q_matching_brace(state: &mut TextAreaState) -> Option<TextPosition> {
             let Some(c) = it.prev() else {
                 break;
             };
+            let Some(c) = c.grapheme().chars().next() else {
+                break;
+            };
             if c == cc {
                 n -= 1;
             } else if c == co {
@@ -179,6 +182,9 @@ pub fn q_matching_brace(state: &mut TextAreaState) -> Option<TextPosition> {
         let mut n = 0;
         loop {
             let Some(c) = it.next() else {
+                break;
+            };
+            let Some(c) = c.grapheme().chars().next() else {
                 break;
             };
             if c == cc {
@@ -1027,7 +1033,10 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: 
             let Some(c) = it.next() else {
                 break;
             };
-            if c == term {
+            let Some(cc) = c.grapheme().chars().next() else {
+                break;
+            };
+            if cc == term {
                 finds.list.push((c.text_bytes(), 998));
             }
         }

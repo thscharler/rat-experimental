@@ -1,7 +1,8 @@
 use crate::SearchError;
 use crate::vi::query::*;
 use crate::vi::{Direction, VI};
-use rat_text::text_area::TextAreaState;
+use rat_widget::text::TextPosition;
+use rat_widget::textarea::TextAreaState;
 
 pub fn search_back(
     mul: u32,

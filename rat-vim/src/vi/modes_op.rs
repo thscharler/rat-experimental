@@ -5,8 +5,8 @@ use crate::vi::query::q_set_mark;
 use crate::vi::state_machine::*;
 use crate::vi::visual_op::end_visual_change;
 use crate::vi::{Mark, Mode, Motion, SyncRanges, VI, Vim};
-use rat_text::TextPosition;
-use rat_text::text_area::TextAreaState;
+use rat_widget::text::TextPosition;
+use rat_widget::textarea::TextAreaState;
 use std::mem;
 
 pub fn reset_co_normal(vi: &mut VI) {

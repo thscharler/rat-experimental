@@ -2,7 +2,7 @@ use crate::SearchError;
 use crate::vi::motion_op::{is_motion_a_jump, motion_end_position};
 use crate::vi::query::q_set_mark;
 use crate::vi::{Mark, Motion, VI};
-use rat_text::text_area::TextAreaState;
+use rat_widget::textarea::TextAreaState;
 
 pub fn move_cursor(
     mul: u32,
