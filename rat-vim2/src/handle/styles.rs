@@ -1,5 +1,5 @@
 use crate::handle::query::*;
-use crate::{Direction, STYLE_FIND, STYLE_MATCHES, SyncRanges, VI};
+use crate::{Direction, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges, VI};
 use rat_widget::textarea::TextAreaState;
 
 pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) {
@@ -51,9 +51,9 @@ fn sync_visual(state: &mut TextAreaState, vi: &mut VI) {
         SyncRanges::None => {}
         SyncRanges::ToTextArea => {
             vi.visual.sync = SyncRanges::None;
-            state.remove_style_fully(997);
+            state.remove_style_fully(STYLE_VISUAL);
             for r in &vi.visual.list {
-                state.add_style(r.0.clone(), 997)
+                state.add_style(r.0.clone(), STYLE_VISUAL)
             }
         }
         SyncRanges::FromTextArea => {

@@ -1,11 +1,11 @@
 use crate::error::VimError;
 use crate::handle::change_op::*;
-use crate::handle::display::*;
 use crate::handle::mark_op::*;
 use crate::handle::modes_op::*;
 use crate::handle::move_op::*;
-use crate::handle::partial_op::*;
 use crate::handle::scroll_op::*;
+use crate::handle::search_op::*;
+use crate::handle::styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::{Completeness::*, ParseResult, ctrl, parse_normal, parse_visual};
 use crate::{History, Mode, Motion, Scrolling, SyncRanges, VI, Vim};
@@ -16,14 +16,14 @@ use ratatui_crossterm::crossterm::event::Event;
 use std::mem;
 
 mod change_op;
-mod display;
 mod mark_op;
 mod modes_op;
 mod motion_op;
 mod move_op;
-mod partial_op;
 mod query;
 mod scroll_op;
+mod search_op;
+mod styles;
 mod visual_op;
 
 impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaState {

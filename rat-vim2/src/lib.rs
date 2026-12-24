@@ -3,13 +3,16 @@ use std::ops::Range;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 
 pub mod error;
-pub mod handle;
-pub(crate) mod parser;
+mod handle;
+mod parser;
+pub mod vi_status;
 
 /// Display style for '/' matches.
 pub const STYLE_MATCHES: usize = 999;
 /// Display style for 'f' and 't' matches.
 pub const STYLE_FIND: usize = 998;
+/// Display style for visual selection
+pub const STYLE_VISUAL: usize = 997;
 
 #[derive(Debug, Default)]
 pub struct VI {
@@ -32,12 +35,12 @@ pub struct VI {
     pub finds: Finds,
     /// / matches
     pub matches: Matches,
+    /// text marks
+    pub marks: Marks,
     /// visual selection
     pub visual: Visual,
     /// yank data
     pub yank: Yank,
-    /// text marks
-    pub marks: Marks,
 
     /// pagelen for ctrl-d/u
     pub page: (u32, u32),
