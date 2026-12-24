@@ -184,17 +184,41 @@ fn render(
     }
 
     List::new([
-        format!("{:?}", state.textarea_vim.mode),
-        format!("{:?}", state.textarea_vim.cmd_str),
-        format!("{:?}", state.textarea_vim.cmd_state),
-        format!("x {:#?}", state.textarea_vim.exec_cmd),
-        format!("r {:#?}", state.textarea_vim.repeat_cmd),
-        format!("r {:?}", state.textarea_vim.repeat_insert_text),
-        format!("{:#?}", state.textarea_vim.finds),
-        format!("{:#?}", state.textarea_vim.matches),
-        format!("{:#?}", state.textarea_vim.marks),
-        format!("{:#?}", state.textarea_vim.visual),
-        format!("{:#?}", state.textarea_vim.yank),
+        format!("mode   {:?}", state.textarea_vim.mode),
+        format!("cmd    {:?}", state.textarea_vim.cmd_str),
+        format!("cmd_st {:?}", state.textarea_vim.cmd_state),
+        format!("x      {:?}", state.textarea_vim.exec_cmd),
+        format!("rpt    {:?}", state.textarea_vim.repeat_cmd),
+        format!("rptx   {:?}", state.textarea_vim.repeat_insert_text),
+        format!("fi.ter {:#?}", state.textarea_vim.finds.term),
+        format!("fi.row {:#?}", state.textarea_vim.finds.row),
+        format!("fi.dir {:#?}", state.textarea_vim.finds.dir),
+        format!("fi.til {:#?}", state.textarea_vim.finds.till),
+        format!("fiix   {:#?}", state.textarea_vim.finds.idx),
+        format!("fi.ls  {:#?}", state.textarea_vim.finds.list),
+        format!("fi.syn {:#?}", state.textarea_vim.finds.sync),
+        format!("ma.ter {:#?}", state.textarea_vim.matches.term),
+        format!("ma.dir {:#?}", state.textarea_vim.matches.dir),
+        format!("ma.tmp {:#?}", state.textarea_vim.matches.tmp),
+        format!("ma.ix  {:#?}", state.textarea_vim.matches.idx),
+        format!("ma.ls  {:#?}", state.textarea_vim.matches.list),
+        format!("ma.syn {:#?}", state.textarea_vim.matches.sync),
+        format!("mk.m   {:#?}", state.textarea_vim.marks.list),
+        format!("mk.ins {:#?}", state.textarea_vim.marks.insert),
+        format!("mk.anc {:#?}", state.textarea_vim.marks.visual_anchor),
+        format!("mk.ld  {:#?}", state.textarea_vim.marks.visual_lead),
+        format!("mk.ch  {:#?}", state.textarea_vim.marks.change),
+        format!("mk.cix {:#?}", state.textarea_vim.marks.change_idx),
+        format!("mk.jmp {:#?}", state.textarea_vim.marks.jump),
+        format!("mk.jix {:#?}", state.textarea_vim.marks.jump_idx),
+        format!("mk.syn {:#?}", state.textarea_vim.marks.sync),
+        format!("vi.blk {:#?}", state.textarea_vim.visual.block),
+        format!("vi.anc {:#?}", state.textarea_vim.visual.anchor),
+        format!("vi.ld  {:#?}", state.textarea_vim.visual.lead),
+        format!("vi.ls  {:#?}", state.textarea_vim.visual.list),
+        format!("vi.syn {:#?}", state.textarea_vim.visual.sync),
+        format!("yank   {:#?}", state.textarea_vim.yank),
+        format!("tmp    {:#?}", state.textarea_vim.tmp),
     ])
     .varying_heights(true)
     .block(Block::new().padding(Padding::new(1, 0, 0, 0)))
@@ -291,14 +315,14 @@ fn event(
         return Ok(Outcome::Continue);
     }
 
+    event_flow!(state.list.handle(event, Regular));
+
     event_flow!({
         let t = SystemTime::now();
         let r = state.textarea.handle(event, &mut state.textarea_vim)?;
         state.event_dur = t.elapsed().expect("timing");
         r
     });
-
-    event_flow!(state.list.handle(event, Regular));
 
     event_flow!(match event {
         ct_event!(key press ALT-'1') => {

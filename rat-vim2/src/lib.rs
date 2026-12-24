@@ -16,7 +16,7 @@ pub const STYLE_FIND: usize = 0x1_0000_0200;
 /// Display style for visual selection
 pub const STYLE_VISUAL: usize = STYLE_SELECT;
 
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct VI {
     /// VI  mode
     pub mode: Mode,
@@ -50,6 +50,26 @@ pub struct VI {
 
     /// Vec of temp strings.
     pub tmp: Vec<String>,
+}
+
+impl Default for VI {
+    fn default() -> Self {
+        Self {
+            mode: Default::default(),
+            cmd_str: Default::default(),
+            cmd_state: Default::default(),
+            exec_cmd: Default::default(),
+            repeat_cmd: Default::default(),
+            repeat_insert_text: Default::default(),
+            finds: Default::default(),
+            matches: Default::default(),
+            marks: Default::default(),
+            visual: Default::default(),
+            yank: Default::default(),
+            page: Default::default(),
+            tmp: vec![String::default(); 4],
+        }
+    }
 }
 
 impl VI {
@@ -87,7 +107,7 @@ impl VI {
 }
 
 /// Results of f or t
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Finds {
     /// Search term.
     pub term: Option<char>,
@@ -103,6 +123,20 @@ pub struct Finds {
     pub list: Vec<(Range<usize>, usize)>,
     /// Sync
     pub sync: SyncRanges,
+}
+
+impl Default for Finds {
+    fn default() -> Self {
+        Self {
+            term: Default::default(),
+            row: Default::default(),
+            dir: Default::default(),
+            till: Default::default(),
+            idx: Default::default(),
+            list: Vec::with_capacity(128),
+            sync: Default::default(),
+        }
+    }
 }
 
 impl Finds {
@@ -122,7 +156,7 @@ impl Finds {
 }
 
 /// Search matches
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Matches {
     /// Search term
     pub term: Option<String>,
@@ -137,6 +171,19 @@ pub struct Matches {
     pub list: Vec<(Range<usize>, usize)>,
     /// Sync
     pub sync: SyncRanges,
+}
+
+impl Default for Matches {
+    fn default() -> Self {
+        Self {
+            term: Default::default(),
+            dir: Default::default(),
+            tmp: Default::default(),
+            idx: Default::default(),
+            list: Vec::with_capacity(128),
+            sync: Default::default(),
+        }
+    }
 }
 
 impl Matches {
@@ -155,7 +202,7 @@ impl Matches {
 }
 
 /// Visual selection
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Visual {
     /// regular or block selection
     pub block: bool,
@@ -167,6 +214,18 @@ pub struct Visual {
     pub list: Vec<(Range<usize>, usize)>,
     /// sync
     pub sync: SyncRanges,
+}
+
+impl Default for Visual {
+    fn default() -> Self {
+        Self {
+            block: Default::default(),
+            anchor: Default::default(),
+            lead: Default::default(),
+            list: Vec::with_capacity(128),
+            sync: Default::default(),
+        }
+    }
 }
 
 impl Visual {
@@ -184,15 +243,23 @@ impl Visual {
 }
 
 /// Yank data
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Yank {
     /// Yanked text.
     /// Only contains more than one string if this was a visual block.
     pub list: Vec<String>,
 }
 
+impl Default for Yank {
+    fn default() -> Self {
+        Self {
+            list: Vec::with_capacity(128),
+        }
+    }
+}
+
 /// Mark_ data
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct Marks {
     /// a-z marks
     pub list: [Option<TextPosition>; 26],
@@ -212,6 +279,22 @@ pub struct Marks {
 
     /// sync
     pub sync: SyncRanges,
+}
+
+impl Default for Marks {
+    fn default() -> Self {
+        Self {
+            list: Default::default(),
+            insert: Default::default(),
+            visual_anchor: Default::default(),
+            visual_lead: Default::default(),
+            change: Vec::with_capacity(128),
+            change_idx: Default::default(),
+            jump: Vec::with_capacity(128),
+            jump_idx: Default::default(),
+            sync: Default::default(),
+        }
+    }
 }
 
 /// Vi command.

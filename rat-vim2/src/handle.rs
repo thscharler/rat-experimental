@@ -35,10 +35,12 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
             return Ok(TextOutcome::Unchanged);
         }
 
-        match vi.mode {
-            Mode::Normal => event_flow!(handle_normal(self, event, vi)?),
-            Mode::Insert => event_flow!(handle_insert(self, event, vi)?),
-            Mode::Visual => event_flow!(handle_visual(self, event, vi)?),
+        if self.is_focused() {
+            match vi.mode {
+                Mode::Normal => event_flow!(handle_normal(self, event, vi)?),
+                Mode::Insert => event_flow!(handle_insert(self, event, vi)?),
+                Mode::Visual => event_flow!(handle_visual(self, event, vi)?),
+            }
         }
 
         Ok(handle_mouse(self, event))
@@ -355,8 +357,11 @@ fn parse_and_execute_normal(
         }
         ParseResult::Parsed(cmd, Preliminary) => (cmd, Preliminary),
     };
+
     let r = execute_normal(&cmd, complete, state, vi);
+
     vi.reclaim_tmp(cmd);
+
     r
 }
 
@@ -369,7 +374,10 @@ fn execute_normal(
     if is_normal_memo(cmd) {
         vi.repeat_cmd = cmd.clone();
     }
-    vi.exec_cmd = cmd.clone();
+    #[cfg(debug_assertions)]
+    {
+        vi.exec_cmd = cmd.clone();
+    }
 
     if let Vim::Repeat(mul) = cmd {
         let last_cmd = mem::take(&mut vi.repeat_cmd);
@@ -497,11 +505,11 @@ fn execute_repeat_normal(
 }
 
 fn execute_plain_normal(
-    vim: &Vim,
+    cmd: &Vim,
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
-    let r = match vim {
+    let r = match cmd {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Append(_mul) => {
             begin_append(state, vi);
@@ -694,7 +702,10 @@ fn execute_visual(
     if is_visual_memo(cmd) {
         vi.repeat_cmd = cmd.clone();
     }
-    vi.exec_cmd = cmd.clone();
+    #[cfg(debug_assertions)]
+    {
+        vi.exec_cmd = cmd.clone();
+    }
 
     if complete == Completed {
         execute_plain_visual(cmd, state, vi)

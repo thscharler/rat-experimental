@@ -45,10 +45,10 @@ pub fn q_move_up(mul: u32, state: &mut TextAreaState) -> TextPosition {
         if let Some(npos) = state.relative_screen_to_pos(scr_cursor) {
             npos
         } else {
-            pos // TODO: fine?
+            pos
         }
     } else {
-        pos // TODO: fine?
+        pos
     }
 }
 
