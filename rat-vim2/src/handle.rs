@@ -98,10 +98,10 @@ fn handle_normal(
             execute_normal(Vim::Move(1, Motion::Right), Completed, state, vi)? //
         }),
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::HalfPageUp), Completed, state, vi)? //
+            execute_normal(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_normal(Vim::Move(1, Motion::HalfPageDown), Completed, state, vi)? //
+            execute_normal(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
         }),
         ct_event!(keycode press Home) => event_flow!({
             execute_normal(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
@@ -165,10 +165,10 @@ fn handle_insert(
             execute_insert(Vim::Move(1, Motion::Right), state, vi)? //
         }),
         ct_event!(keycode press PageUp) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::HalfPageUp), state, vi)? //
+            execute_insert(Vim::Move(0, Motion::HalfPageUp), state, vi)? //
         }),
         ct_event!(keycode press PageDown) => event_flow!({
-            execute_insert(Vim::Move(1, Motion::HalfPageDown), state, vi)? //
+            execute_insert(Vim::Move(0, Motion::HalfPageDown), state, vi)? //
         }),
         ct_event!(keycode press Home) => event_flow!({
             execute_insert(Vim::Move(1, Motion::StartOfLineText), state, vi)? //
@@ -220,6 +220,31 @@ fn handle_visual(
         ct_event!(key press CONTROL-cc) => event_flow!({
             vi.cmd_str.push(ctrl::ctrl(*cc));
             parse_and_execute_visual(state, vi)?
+        }),
+
+        ct_event!(keycode press Down) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::Down), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press Up) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::Up), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press Left) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::Left), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press Right) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::Right), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press PageUp) => event_flow!({
+            execute_visual(Vim::Move(0, Motion::HalfPageUp), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press PageDown) => event_flow!({
+            execute_visual(Vim::Move(0, Motion::HalfPageDown), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press Home) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::StartOfLineText), Completed, state, vi)? //
+        }),
+        ct_event!(keycode press End) => event_flow!({
+            execute_visual(Vim::Move(1, Motion::EndOfLineText), Completed, state, vi)? //
         }),
         _ => {}
     }
