@@ -126,12 +126,6 @@ fn render(
             ctx.theme
                 .p
                 .normal_contrast(ctx.theme.p.color(Colors::Green, 1)),
-        )
-        .text_style_idx(
-            STYLE_VISUAL,
-            ctx.theme
-                .p
-                .normal_contrast(ctx.theme.p.color(Colors::LimeGreen, 1)),
         );
     let t = SystemTime::now();
     textarea.render(l_hori[2], buf, &mut state.textarea);
@@ -191,19 +185,11 @@ fn render(
 
     List::new([
         format!("{:?}", state.textarea_vim.mode),
-        state.textarea_vim.cmd_str.clone(),
-        if state.textarea_vim.cmd_incomplete {
-            "incomplete".to_string()
-        } else {
-            "".to_string()
-        },
-        if state.textarea_vim.cmd_unknown {
-            "unknown".to_string()
-        } else {
-            "".to_string()
-        },
-        format!("{:#?}", state.textarea_vim.last_cmd),
-        state.textarea_vim.last_insert_text.to_string(),
+        format!("{:?}", state.textarea_vim.cmd_str),
+        format!("{:?}", state.textarea_vim.cmd_state),
+        format!("x {:#?}", state.textarea_vim.exec_cmd),
+        format!("r {:#?}", state.textarea_vim.repeat_cmd),
+        format!("r {:?}", state.textarea_vim.repeat_insert_text),
         format!("{:#?}", state.textarea_vim.finds),
         format!("{:#?}", state.textarea_vim.matches),
         format!("{:#?}", state.textarea_vim.marks),
@@ -291,17 +277,26 @@ fn event(
     state: &mut State,
 ) -> Result<Outcome, anyhow::Error> {
     focus(state, ctx);
-
     ctx.handle_focus(event);
 
-    if !state.help {
-        event_flow!({
-            let t = SystemTime::now();
-            let r = state.textarea.handle(event, &mut state.textarea_vim)?;
-            state.event_dur = t.elapsed().expect("timing");
-            r
-        });
+    match event {
+        ct_event!(keycode press F(1) ) => event_flow!({
+            state.help = !state.help;
+            Outcome::Changed
+        }),
+        _ => {}
     }
+
+    if state.help {
+        return Ok(Outcome::Continue);
+    }
+
+    event_flow!({
+        let t = SystemTime::now();
+        let r = state.textarea.handle(event, &mut state.textarea_vim)?;
+        state.event_dur = t.elapsed().expect("timing");
+        r
+    });
 
     event_flow!(state.list.handle(event, Regular));
 
@@ -405,10 +400,6 @@ fn event(
         }
         ct_event!(key press ALT-'d') => {
             debug!("{:#?}", state.textarea.value.cache());
-            Outcome::Changed
-        }
-        ct_event!(keycode press F(1) ) => {
-            state.help = !state.help;
             Outcome::Changed
         }
         _ => Outcome::Continue,

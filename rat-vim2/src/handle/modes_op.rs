@@ -4,6 +4,7 @@ use crate::handle::change_op::*;
 use crate::handle::query::*;
 use crate::handle::visual_op::*;
 use crate::{Mark, Mode, Motion, SyncRanges, VI, Vim};
+use log::debug;
 use rat_widget::textarea::TextAreaState;
 use std::mem;
 
@@ -17,7 +18,7 @@ pub fn begin_visual(block: bool, state: &mut TextAreaState, vi: &mut VI) {
 
 pub fn begin_prepend_line(state: &mut TextAreaState, vi: &mut VI) {
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 
@@ -29,7 +30,7 @@ pub fn begin_prepend_line(state: &mut TextAreaState, vi: &mut VI) {
 
 pub fn begin_append_line(state: &mut TextAreaState, vi: &mut VI) {
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 
@@ -41,7 +42,7 @@ pub fn begin_append_line(state: &mut TextAreaState, vi: &mut VI) {
 
 pub fn begin_append(state: &mut TextAreaState, vi: &mut VI) {
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 
@@ -55,7 +56,7 @@ pub fn begin_change_text(
     vi: &mut VI,
 ) -> Result<(), VimError> {
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 
@@ -66,13 +67,13 @@ pub fn begin_change_text(
 
 pub fn begin_insert(state: &mut TextAreaState, vi: &mut VI) {
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 }
 
 pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) {
-    let mut last_cmd = mem::take(&mut vi.last_cmd);
+    let mut last_cmd = mem::take(&mut vi.repeat_cmd);
     match &last_cmd {
         Vim::Insert(mul) => {
             insert_str(mul.saturating_sub(1), state, vi);
@@ -101,5 +102,5 @@ pub fn end_insert(state: &mut TextAreaState, vi: &mut VI) {
     q_set_mark(Mark::Insert, state.cursor(), vi);
     q_set_mark(Mark::ChangeEnd, state.cursor(), vi);
 
-    vi.last_cmd = last_cmd;
+    vi.repeat_cmd = last_cmd;
 }

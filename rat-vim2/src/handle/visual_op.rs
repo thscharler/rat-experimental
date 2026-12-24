@@ -92,7 +92,7 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
     q_set_mark(Mark::ChangeStart, state.cursor(), vi);
 
     vi.mode = Mode::Insert;
-    vi.last_insert_text.clear();
+    vi.repeat_insert_text.clear();
 }
 
 /// Ends a visual change and applies it to the multi selection.
@@ -116,7 +116,7 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) {
         let r = state.byte_range(r);
         state.delete_range(r);
         state.set_cursor(r.start, false);
-        q_insert_str(&vi.last_insert_text, state);
+        q_insert_str(&vi.repeat_insert_text, state);
     }
     state.end_undo_seq(); // starts with visual_change()
 

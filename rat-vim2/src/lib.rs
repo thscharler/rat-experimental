@@ -1,5 +1,6 @@
 use std::ops::Range;
 
+use rat_widget::text::STYLE_SELECT;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 
 pub mod error;
@@ -8,11 +9,11 @@ mod parser;
 pub mod vi_status;
 
 /// Display style for '/' matches.
-pub const STYLE_MATCHES: usize = 999;
+pub const STYLE_MATCHES: usize = 0x1_0000_0100;
 /// Display style for 'f' and 't' matches.
-pub const STYLE_FIND: usize = 998;
+pub const STYLE_FIND: usize = 0x1_0000_0200;
 /// Display style for visual selection
-pub const STYLE_VISUAL: usize = 997;
+pub const STYLE_VISUAL: usize = STYLE_SELECT;
 
 #[derive(Debug, Default)]
 pub struct VI {
@@ -22,14 +23,15 @@ pub struct VI {
     /// Current command as a string.
     pub cmd_str: String,
     /// Parser result flag.
-    pub cmd_unknown: bool,
-    /// Parser result flag.
-    pub cmd_incomplete: bool,
+    pub cmd_state: CommandState,
+
+    /// Last executed command.
+    pub exec_cmd: Vim,
 
     /// Last repeatable command.
-    pub last_cmd: Vim,
+    pub repeat_cmd: Vim,
     /// Text inserted with the last cmd.
-    pub last_insert_text: String,
+    pub repeat_insert_text: String,
 
     /// f and t matches
     pub finds: Finds,
@@ -322,6 +324,15 @@ pub enum Mode {
     Normal,
     Insert,
     Visual,
+}
+
+/// Status of the last parsed command.
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub enum CommandState {
+    #[default]
+    Execute,
+    Incomplete,
+    Unknown,
 }
 
 /// Block-cursor modality.

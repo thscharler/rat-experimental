@@ -8,7 +8,10 @@ use crate::parser::{ParseResult, ctrl};
 use crate::{BlockCursor, Mark, Motion, Scrolling, Vim, expect_token, flow, peek_token, token};
 
 pub fn parse_normal(mut cmd: &str) -> ParseResult<Vim> {
-    peek_token!(cmd);
+    let tok = peek_token!(cmd);
+    if tok == '0' {
+        return Vim::Move(1, Motion::StartOfLine).complete();
+    }
 
     let (mul, rest) = parse_multiplier(cmd);
     cmd = rest;

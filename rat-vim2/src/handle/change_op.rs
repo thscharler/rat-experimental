@@ -13,7 +13,7 @@ pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) {
         vi.matches.sync = SyncRanges::FromTextArea;
     }
     while mul > 0 {
-        q_prepend_line_str(&vi.last_insert_text, state);
+        q_prepend_line_str(&vi.repeat_insert_text, state);
         mul -= 1;
     }
 }
@@ -24,7 +24,7 @@ pub fn append_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) {
         vi.matches.sync = SyncRanges::FromTextArea;
     }
     while mul > 0 {
-        q_append_line_str(&vi.last_insert_text, state);
+        q_append_line_str(&vi.repeat_insert_text, state);
         mul -= 1;
     }
 }
@@ -35,7 +35,7 @@ pub fn append_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) {
         vi.matches.sync = SyncRanges::FromTextArea;
     }
     while mul > 0 {
-        q_append_str(&vi.last_insert_text, state);
+        q_append_str(&vi.repeat_insert_text, state);
         mul -= 1;
     }
 }
@@ -46,7 +46,7 @@ pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) {
         vi.matches.sync = SyncRanges::FromTextArea;
     }
     while mul > 0 {
-        q_insert_str(&vi.last_insert_text, state);
+        q_insert_str(&vi.repeat_insert_text, state);
         mul -= 1;
     }
 }
@@ -54,7 +54,7 @@ pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) {
 pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) {
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
-    vi.last_insert_text.push(cc);
+    vi.repeat_insert_text.push(cc);
     q_insert(cc, state);
 }
 
