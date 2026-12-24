@@ -185,6 +185,7 @@ pub enum Vim {
     Append(u32),
     AppendLine(u32),
     Change(u32, Motion),
+    Char(char),
     CopyClipboard(u32, Motion),
     Dedent(u32),
     Delete(u32, Motion),
