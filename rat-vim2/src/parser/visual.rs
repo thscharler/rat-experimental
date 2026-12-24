@@ -1,18 +1,21 @@
 use crate::parser::ParseResult;
 use crate::parser::common::{parse_motion_or_textobject, parse_multiplier};
-use crate::parser::core::{ParseVim, incomplete, unknown};
-use crate::{Motion, Vim, expect_token, peek_token, token};
+use crate::parser::core::{ParseVim, ch_next, incomplete, unknown};
+use crate::{Motion, VI, Vim, expect_token, token};
 
-pub fn parse_visual(mut cmd: &str) -> ParseResult<Vim> {
-    match peek_token!(cmd) {
-        '0' => return Vim::Move(1, Motion::StartOfLine).complete(),
-        _ => {}
+#[inline]
+pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
+    let Some((tok, _)) = ch_next(cmd) else {
+        return incomplete();
+    };
+    if tok == '0' {
+        return Vim::Move(1, Motion::StartOfLine).complete();
     }
 
-    let (mul, rest) = parse_multiplier(cmd);
+    let (mul, rest) = parse_multiplier(cmd, vi);
     cmd = rest;
 
-    match parse_motion_or_textobject(mul, cmd) {
+    match parse_motion_or_textobject(mul, cmd, vi) {
         ParseResult::Parsed(Vim::Move(mul, motion), c) => return Vim::Move(mul, motion).parsed(c),
         ParseResult::Parsed(..) => return unknown(),
         ParseResult::Incomplete => return incomplete(),

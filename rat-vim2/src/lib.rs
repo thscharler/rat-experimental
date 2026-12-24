@@ -1,3 +1,4 @@
+use std::mem;
 use std::ops::Range;
 
 use rat_widget::text::STYLE_SELECT;
@@ -46,6 +47,43 @@ pub struct VI {
 
     /// pagelen for ctrl-d/u
     pub page: (u32, u32),
+
+    /// Vec of temp strings.
+    pub tmp: Vec<String>,
+}
+
+impl VI {
+    pub(crate) fn put_cmd(&mut self, cmd: String) {
+        let tmp_str = mem::replace(&mut self.cmd_str, cmd);
+        self.push_tmp(tmp_str);
+    }
+
+    pub(crate) fn take_cmd(&mut self) -> String {
+        let tmp_str = self.pop_tmp();
+        mem::replace(&mut self.cmd_str, tmp_str)
+    }
+
+    pub(crate) fn pop_tmp(&mut self) -> String {
+        self.tmp.pop().unwrap_or_else(String::new)
+    }
+
+    pub(crate) fn push_tmp(&mut self, mut tmp: String) {
+        tmp.clear();
+        self.tmp.push(tmp);
+    }
+
+    pub(crate) fn reclaim_tmp(&mut self, cmd: Vim) {
+        match cmd {
+            Vim::Change(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::CopyClipboard(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Delete(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
+            | Vim::Yank(_, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
+                self.push_tmp(s);
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Results of f or t
@@ -210,7 +248,7 @@ pub enum Vim {
 }
 
 /// Vi scrolling commands.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Scrolling {
     Up,
     Down,
@@ -298,7 +336,7 @@ pub enum TxtObj {
     I,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum History {
     PrevJump,
     NextJump,

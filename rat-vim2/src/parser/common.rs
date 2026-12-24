@@ -1,29 +1,40 @@
-use crate::parser::{ctrl, ParseResult};
-use crate::parser::core::{unknown, ParseVim};
-use crate::{peek_token_or_break, token, token_or_break, Motion, TxtObj, Vim, History, Mark};
+use crate::parser::core::{ParseVim, ch_next, unknown};
+use crate::parser::{ParseResult, ctrl};
+use crate::{History, Mark, Motion, TxtObj, VI, Vim, token, token_or_break};
 
-pub(super) fn parse_multiplier(mut cmd: &str) -> (Option<u32>, &str) {
-    let mut mul = String::new();
+#[inline]
+pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
+    let mut mul = vi.pop_tmp();
     loop {
-        let tok = peek_token_or_break!(cmd);
+        let Some((tok, rest)) = ch_next(cmd) else {
+            break;
+        };
         if tok.is_ascii_digit() {
-            let tok = token_or_break!(cmd);
+            cmd = rest;
             mul.push(tok);
         } else {
             break;
         }
     }
 
-    let mul = mul.parse::<u32>().ok();
+    let mul_u32 = mul.parse::<u32>().ok();
 
-    (mul, cmd)
+    vi.push_tmp(mul);
+
+    (mul_u32, cmd)
 }
 
-pub(super) fn parse_motion_or_textobject(mul: Option<u32>, cmd: &str) -> ParseResult<Vim> {
-    parse_motion(mul, cmd) //
+#[inline]
+pub(super) fn parse_motion_or_textobject(
+    mul: Option<u32>,
+    cmd: &str,
+    vi: &mut VI,
+) -> ParseResult<Vim> {
+    parse_motion(mul, cmd, vi) //
         .or_else(|| parse_object(mul, cmd))
 }
 
+#[inline]
 pub(super) fn parse_object(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
         'a' => parse_exact_object(mul, TxtObj::A, cmd),
@@ -32,7 +43,8 @@ pub(super) fn parse_object(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
     }
 }
 
-pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
+#[inline]
+pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
     match token!(cmd) {
         'h' => Vim::Move(mul.unwrap_or(1), Motion::Left).complete(),
         'l' => Vim::Move(mul.unwrap_or(1), Motion::Right).complete(),
@@ -112,7 +124,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
         ctrl::I => Vim::History(mul.unwrap_or(1), History::NextJump).complete(),
 
         '/' => 'f: {
-            let mut buf = String::new();
+            let mut buf = vi.pop_tmp();
             loop {
                 let tok = token_or_break!(cmd);
                 if tok == '\n' {
@@ -124,7 +136,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
             Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).preliminary()
         }
         '?' => 'f: {
-            let mut buf = String::new();
+            let mut buf = vi.pop_tmp();
             loop {
                 let tok = token_or_break!(cmd);
                 if tok == '\n' {
@@ -139,6 +151,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
     }
 }
 
+#[inline]
 fn parse_exact_object(mul: Option<u32>, txo: TxtObj, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
         'w' => Vim::Move(mul.unwrap_or(1), Motion::Word(txo)).complete(),
