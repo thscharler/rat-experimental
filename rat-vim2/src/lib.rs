@@ -1,0 +1,360 @@
+use std::ops::Range;
+
+pub(crate) use rat_widget::text::{TextPosition, upos_type};
+
+pub mod error;
+pub mod handle;
+pub(crate) mod parser;
+
+/// Display style for '/' matches.
+pub const STYLE_MATCHES: usize = 999;
+/// Display style for 'f' and 't' matches.
+pub const STYLE_FIND: usize = 998;
+
+#[derive(Debug, Default)]
+pub struct VI {
+    /// VI  mode
+    pub mode: Mode,
+
+    /// Current command as a string.
+    pub cmd_str: String,
+    /// Parser result flag.
+    pub cmd_unknown: bool,
+    /// Parser result flag.
+    pub cmd_incomplete: bool,
+
+    /// Last repeatable command.
+    pub last_cmd: Vim,
+    /// Text inserted with the last cmd.
+    pub last_insert_text: String,
+
+    /// f and t matches
+    pub finds: Finds,
+    /// / matches
+    pub matches: Matches,
+    /// visual selection
+    pub visual: Visual,
+    /// yank data
+    pub yank: Yank,
+    /// text marks
+    pub marks: Marks,
+
+    /// pagelen for ctrl-d/u
+    pub page: (u32, u32),
+}
+
+/// Results of f or t
+#[derive(Debug, Default)]
+pub struct Finds {
+    /// Search term.
+    pub term: Option<char>,
+    /// Valid for this row.
+    pub row: upos_type,
+    /// Search direction.
+    pub dir: Direction,
+    /// t instead of f
+    pub till: bool,
+    /// Last selected idx.
+    pub idx: Option<usize>,
+    /// List of matching char-ranges
+    pub list: Vec<(Range<usize>, usize)>,
+    /// Sync
+    pub sync: SyncRanges,
+}
+
+impl Finds {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn clear(&mut self) {
+        self.sync = SyncRanges::ToTextArea;
+        self.term = Default::default();
+        self.row = Default::default();
+        self.dir = Default::default();
+        self.till = Default::default();
+        self.idx = Default::default();
+        self.list.clear();
+    }
+}
+
+/// Search matches
+#[derive(Debug, Default)]
+pub struct Matches {
+    /// Search term
+    pub term: Option<String>,
+    /// Direction
+    pub dir: Direction,
+    /// Temporary search. Search occurs with each character input.
+    /// Unless confirmed with Enter it is temporary.
+    pub tmp: bool,
+    /// Last selected idx.
+    pub idx: Option<usize>,
+    /// List of matching text ranges.
+    pub list: Vec<(Range<usize>, usize)>,
+    /// Sync
+    pub sync: SyncRanges,
+}
+
+impl Matches {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn clear(&mut self) {
+        self.sync = SyncRanges::ToTextArea;
+        self.term = Default::default();
+        self.dir = Default::default();
+        self.tmp = Default::default();
+        self.idx = Default::default();
+        self.list.clear();
+    }
+}
+
+/// Visual selection
+#[derive(Debug, Default)]
+pub struct Visual {
+    /// regular or block selection
+    pub block: bool,
+    /// start position
+    pub anchor: TextPosition,
+    /// end position
+    pub lead: TextPosition,
+    /// list of affected ranges
+    pub list: Vec<(Range<usize>, usize)>,
+    /// sync
+    pub sync: SyncRanges,
+}
+
+impl Visual {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    pub fn clear(&mut self) {
+        self.sync = SyncRanges::ToTextArea;
+        self.block = Default::default();
+        self.anchor = Default::default();
+        self.lead = Default::default();
+        self.list.clear();
+    }
+}
+
+/// Yank data
+#[derive(Debug, Default)]
+pub struct Yank {
+    /// Yanked text.
+    /// Only contains more than one string if this was a visual block.
+    pub list: Vec<String>,
+}
+
+/// Mark_ data
+#[derive(Debug, Default)]
+pub struct Marks {
+    /// a-z marks
+    pub list: [Option<TextPosition>; 26],
+
+    /// last insert position
+    pub insert: Option<TextPosition>,
+    /// last visual selection
+    pub visual_anchor: Option<TextPosition>,
+    /// last visual selection
+    pub visual_lead: Option<TextPosition>,
+    /// last change
+    pub change: Vec<(TextPosition, TextPosition)>,
+    pub change_idx: usize,
+    /// last jump
+    pub jump: Vec<TextPosition>,
+    pub jump_idx: usize,
+
+    /// sync
+    pub sync: SyncRanges,
+}
+
+/// Vi command.
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub enum Vim {
+    #[default]
+    NoOp,
+
+    Append(u32),
+    AppendLine(u32),
+    Change(u32, Motion),
+    CopyClipboard(u32, Motion),
+    Dedent(u32),
+    Delete(u32, Motion),
+    History(u32, History),
+    Indent(u32),
+    Insert(u32),
+    JoinLines(u32),
+    Mark(Mark),
+    Move(u32, Motion),
+    Paste(u32, BlockCursor),
+    PasteClipboard(u32, BlockCursor),
+    PrependLine(u32),
+    Redo(u32),
+    Repeat(u32),
+    Replace(u32, char),
+    Scroll(u32, Scrolling),
+    Undo(u32),
+    Visual(bool),
+    VisualSwapDiagonal,
+    VisualSwapLead,
+    Yank(u32, Motion),
+}
+
+/// Vi scrolling commands.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Scrolling {
+    Up,
+    Down,
+    PageUp,
+    PageDown,
+    MiddleOfScreen,
+    TopOfScreen,
+    BottomOfScreen,
+}
+
+/// Vi motions.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Motion {
+    Left,
+    Right,
+    Up,
+    Down,
+
+    HalfPageUp,
+    HalfPageDown,
+
+    ToTopOfScreen,
+    ToMiddleOfScreen,
+    ToBottomOfScreen,
+
+    ToCol,
+    ToLine,
+    ToLinePercent,
+    ToMatchingBrace,
+    ToMark(Mark, bool),
+
+    StartOfFile,
+    EndOfFile,
+
+    NextWordStart,
+    PrevWordStart,
+    NextWordEnd,
+    PrevWordEnd,
+    NextWORDStart,
+    PrevWORDStart,
+    NextWORDEnd,
+    PrevWORDEnd,
+    StartOfLine,
+    EndOfLine,
+    StartOfLineText,
+    EndOfLineText,
+    PrevSentence,
+    NextSentence,
+    PrevParagraph,
+    NextParagraph,
+
+    FullLine,
+
+    FindForward(char),
+    FindBack(char),
+    FindTillForward(char),
+    FindTillBack(char),
+    FindRepeatNext,
+    FindRepeatPrev,
+
+    SearchWordForward,
+    SearchWordBackward,
+    SearchForward(String),
+    SearchBack(String),
+    SearchRepeatNext,
+    SearchRepeatPrev,
+
+    Word(TxtObj),
+    WORD(TxtObj),
+    Sentence(TxtObj),
+    Paragraph(TxtObj),
+    Bracket(TxtObj),
+    Parenthesis(TxtObj),
+    Angled(TxtObj),
+    Tagged(TxtObj),
+    Brace(TxtObj),
+    Quoted(char, TxtObj),
+    Visual,
+}
+
+/// Text object modifier
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TxtObj {
+    A,
+    I,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum History {
+    PrevJump,
+    NextJump,
+    PrevChange,
+    NextChange,
+}
+
+/// Marks
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Mark {
+    Char(char),
+    Insert,
+    VisualAnchor,
+    VisualLead,
+    ChangeStart,
+    ChangeEnd,
+    Jump,
+}
+
+/// VI mode.
+#[derive(Default, Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Mode {
+    #[default]
+    Normal,
+    Insert,
+    Visual,
+}
+
+/// Block-cursor modality.
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub enum BlockCursor {
+    BeforeChar,
+    #[default]
+    AfterChar,
+}
+
+/// Search direction.
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub enum Direction {
+    #[default]
+    Forward,
+    Backward,
+}
+
+impl Direction {
+    /// Multiplies two directions.
+    #[allow(clippy::should_implement_trait)]
+    pub fn mul(self, d: Direction) -> Direction {
+        match (self, d) {
+            (Direction::Forward, Direction::Forward) => Direction::Forward,
+            (Direction::Forward, Direction::Backward) => Direction::Backward,
+            (Direction::Backward, Direction::Forward) => Direction::Backward,
+            (Direction::Backward, Direction::Backward) => Direction::Forward,
+        }
+    }
+}
+
+/// Flag to sync any ranges with TextArea styles.
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub enum SyncRanges {
+    #[default]
+    None,
+    ToTextArea,
+    FromTextArea,
+}
