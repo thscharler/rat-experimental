@@ -1,19 +1,19 @@
-use crate::mini_salsa::{MiniSalsaState, fill_buf_area, run_ui, setup_logging};
+use crate::mini_salsa::{fill_buf_area, run_ui, setup_logging, MiniSalsaState};
 use crate::text_samples::{
     add_range_styles, sample_bosworth_1, sample_irish, sample_long, sample_lorem_ipsum,
     sample_medium, sample_rust, sample_scott_1,
 };
 use log::{debug, warn};
-use rat_theme4::StyleName;
 use rat_theme4::palette::Colors;
-use rat_vim::VI;
+use rat_theme4::StyleName;
 use rat_vim::vi_status_line::VIStatusLine;
-use rat_widget::event::{HandleEvent, Outcome, Regular, ct_event, try_flow};
+use rat_vim::VI;
+use rat_widget::event::{ct_event, try_flow, HandleEvent, Outcome, Regular};
 use rat_widget::focus::{Focus, FocusBuilder};
 use rat_widget::line_number::{LineNumberState, LineNumbers};
 use rat_widget::scrolled::{Scroll, ScrollbarPolicy};
-use rat_widget::text::clipboard::{Clipboard, ClipboardError, set_global_clipboard};
-use rat_widget::text::{HasScreenCursor, TextPosition, upos_type};
+use rat_widget::text::clipboard::{set_global_clipboard, Clipboard, ClipboardError};
+use rat_widget::text::{upos_type, HasScreenCursor, TextPosition};
 use rat_widget::textarea::{TextArea, TextAreaState, TextWrap};
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
@@ -141,13 +141,13 @@ fn render(
                 .normal_contrast(ctx.theme.p.color(Colors::BlueGreen, 1)),
         )
         .text_style_idx(
-            998,
+            STYLE_FIND,
             ctx.theme
                 .p
                 .normal_contrast(ctx.theme.p.color(Colors::Green, 1)),
         )
         .text_style_idx(
-            997,
+            STYLE_VISUAL,
             ctx.theme
                 .p
                 .normal_contrast(ctx.theme.p.color(Colors::LimeGreen, 1)),

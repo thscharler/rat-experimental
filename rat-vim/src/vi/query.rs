@@ -1037,7 +1037,7 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: 
                 break;
             };
             if cc == term {
-                finds.list.push((c.text_bytes(), 998));
+                finds.list.push((c.text_bytes(), STYLE_FIND));
             }
         }
     } else {
@@ -1253,7 +1253,7 @@ pub fn q_line_break_and_leading_space(state: &mut TextAreaState) -> TextRange {
     TextRange::new(start, end)
 }
 
-fn pskip_paragraph_whitespace<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) -> bool {
+fn pskip_paragraph_whitespace<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) -> bool {
     let mut skipped = false;
     loop {
         let Some(c) = it.prev() else {
@@ -1268,7 +1268,7 @@ fn pskip_paragraph_whitespace<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) ->
     skipped
 }
 
-fn skip_paragraph_whitespace<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) -> bool {
+fn skip_paragraph_whitespace<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) -> bool {
     let mut skipped = false;
     loop {
         let Some(c) = it.next() else {
@@ -1284,7 +1284,7 @@ fn skip_paragraph_whitespace<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) -> 
     skipped
 }
 
-fn track_paragraph_fwd<'a, C: Cursor<Item = Grapheme<'a>>>(
+fn track_paragraph_fwd<'a, C: Cursor<Item=Grapheme<'a>>>(
     c: &Grapheme,
     track: &mut bool,
     it: &mut C,
@@ -1314,7 +1314,7 @@ fn track_paragraph_fwd<'a, C: Cursor<Item = Grapheme<'a>>>(
     }
 }
 
-fn track_paragraph_back<'a, C: Cursor<Item = Grapheme<'a>>>(
+fn track_paragraph_back<'a, C: Cursor<Item=Grapheme<'a>>>(
     c: &Grapheme,
     track: &mut bool,
     it: &mut C,
@@ -1346,7 +1346,7 @@ fn track_paragraph_back<'a, C: Cursor<Item = Grapheme<'a>>>(
 }
 
 #[inline]
-fn pskip_alpha<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn pskip_alpha<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.prev() else {
             break;
@@ -1359,7 +1359,7 @@ fn pskip_alpha<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn skip_alpha<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn skip_alpha<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.next() else {
             break;
@@ -1372,7 +1372,7 @@ fn skip_alpha<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn pskip_char<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
+fn pskip_char<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
     loop {
         let Some(c) = it.prev() else {
             break;
@@ -1385,7 +1385,7 @@ fn pskip_char<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
 }
 
 #[inline]
-fn skip_char<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
+fn skip_char<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
     loop {
         let Some(c) = it.next() else {
             break;
@@ -1398,7 +1398,7 @@ fn skip_char<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C, cc: Grapheme) {
 }
 
 #[inline]
-fn pskip_white<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn pskip_white<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.prev() else {
             break;
@@ -1411,7 +1411,7 @@ fn pskip_white<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn skip_white<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn skip_white<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.next() else {
             break;
@@ -1424,7 +1424,7 @@ fn skip_white<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn pskip_nonwhite<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn pskip_nonwhite<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.prev() else {
             break;
@@ -1437,7 +1437,7 @@ fn pskip_nonwhite<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn skip_nonwhite<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn skip_nonwhite<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.next() else {
             break;
@@ -1450,7 +1450,7 @@ fn skip_nonwhite<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn pskip_sentence_extra<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn pskip_sentence_extra<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.prev() else {
             break;
@@ -1464,7 +1464,7 @@ fn pskip_sentence_extra<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
 }
 
 #[inline]
-fn skip_sentence_extra<'a, C: Cursor<Item = Grapheme<'a>>>(it: &mut C) {
+fn skip_sentence_extra<'a, C: Cursor<Item=Grapheme<'a>>>(it: &mut C) {
     loop {
         let Some(c) = it.next() else {
             break;
@@ -1579,7 +1579,7 @@ pub fn q_visual_select(state: &mut TextAreaState, vi: &mut VI) {
             let xx0 = min(x0, width);
             let xx1 = min(x1, width);
             let r = state.bytes_at_range((xx0, y)..(xx1, y));
-            vi.visual.list.push((r, 997));
+            vi.visual.list.push((r, STYLE_VISUAL));
         }
     } else {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
@@ -1590,6 +1590,6 @@ pub fn q_visual_select(state: &mut TextAreaState, vi: &mut VI) {
 
         let begin = state.byte_at(begin);
         let end = state.byte_at(end);
-        vi.visual.list.push((begin.start..end.start, 997));
+        vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
     }
 }

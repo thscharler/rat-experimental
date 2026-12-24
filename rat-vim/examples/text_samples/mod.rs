@@ -1950,7 +1950,7 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: 
                 break;
             };
             if c == term {
-                finds.list.push((c.text_bytes(), 998));
+                finds.list.push((c.text_bytes(), STYLE_FIND));
             }
         }
     } else {

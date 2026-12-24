@@ -1,8 +1,8 @@
-use crate::TextPosition;
 use crate::error::VimError;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
 use crate::{Mark, Mode, Motion, VI};
+use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
 
 pub fn visual_move(
@@ -41,7 +41,7 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
 
 pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
     // undo would restore these.
-    state.remove_style_fully(997);
+    state.remove_style_fully(STYLE_VISUAL);
 
     if let Some((vpos, _)) = vi.visual.list.first() {
         let vpos = state.byte_pos(vpos.start);
@@ -83,7 +83,7 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
         vi.visual.clear();
         return;
     };
-    state.remove_style(r.clone(), 997);
+    state.remove_style(r.clone(), STYLE_VISUAL);
     let r = state.byte_range(r.clone());
     state.begin_undo_seq(); // ends with visual_multi_change()
     state.delete_range(r);
@@ -104,10 +104,10 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) {
 
     // sync back visual selection
     vi.visual.list.clear();
-    state.styles_in_match(0..state.len_bytes(), 997, &mut vi.visual.list);
+    state.styles_in_match(0..state.len_bytes(), STYLE_VISUAL, &mut vi.visual.list);
 
     // undo would restore these.
-    state.remove_style_fully(997);
+    state.remove_style_fully(STYLE_VISUAL);
 
     loop {
         let Some((r, _)) = vi.visual.list.pop() else {
@@ -128,7 +128,7 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) {
 
 pub fn visual_yank(state: &mut TextAreaState, vi: &mut VI) {
     // undo would restore these.
-    state.remove_style_fully(997);
+    state.remove_style_fully(STYLE_VISUAL);
 
     vi.yank.list.clear();
     for (r, _) in &vi.visual.list {
@@ -146,7 +146,7 @@ pub fn visual_copy_clipboard(state: &mut TextAreaState, vi: &mut VI) {
     };
 
     // undo would restore these.
-    state.remove_style_fully(997);
+    state.remove_style_fully(STYLE_VISUAL);
 
     let mut buf = String::new();
     for (r, _) in &vi.visual.list {

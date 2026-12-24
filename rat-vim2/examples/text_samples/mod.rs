@@ -1950,7 +1950,7 @@ pub fn q_find(finds: &mut Finds, term: char, dir: Direction, till: bool, state: 
                 break;
             };
             if c == term {
-                finds.list.push((c.text_bytes(), 998));
+                finds.list.push((c.text_bytes(), STYLE_FIND));
             }
         }
     } else {
@@ -2094,7 +2094,7 @@ pub fn q_search(
             let input = Input::new(cursor);
 
             for m in find_iter(&re, input) {
-                matches.list.push((m.start()..m.end(), 999));
+                matches.list.push((m.start()..m.end(), STYLE_MATCHES));
             }
         }
     } else {
@@ -2488,7 +2488,7 @@ pub fn q_visual_select(state: &mut TextAreaState, vi: &mut VI) {
             let xx0 = min(x0, width);
             let xx1 = min(x1, width);
             let r = state.bytes_at_range((xx0, y)..(xx1, y));
-            vi.visual.list.push((r, 997));
+            vi.visual.list.push((r, STYLE_VISUAL));
         }
     } else {
         let (begin, end) = if vi.visual.anchor > vi.visual.lead {
@@ -2499,7 +2499,7 @@ pub fn q_visual_select(state: &mut TextAreaState, vi: &mut VI) {
 
         let begin = state.byte_at(begin);
         let end = state.byte_at(end);
-        vi.visual.list.push((begin.start..end.start, 997));
+        vi.visual.list.push((begin.start..end.start, STYLE_VISUAL));
     }
 }
 "#;
