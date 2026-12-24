@@ -9,7 +9,6 @@ use crate::handle::styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::{Completeness::*, ParseResult, ctrl, parse_normal, parse_visual};
 use crate::{CommandState, History, Mode, Motion, Scrolling, SyncRanges, VI, Vim};
-use log::debug;
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event, event_flow};
 use rat_widget::focus::HasFocus;
 use rat_widget::scrolled::ScrollAreaState;
@@ -263,16 +262,13 @@ fn handle_mouse(state: &mut TextAreaState, event: &Event) -> TextOutcome {
 }
 
 fn eval_normal(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, VimError> {
-    debug!("eval_normal {:?}", vi.cmd_str);
     let (cmd, complete) = match parse_normal(&vi.cmd_str) {
         ParseResult::Unknown => {
-            debug!("-> Unknown");
             vi.cmd_state = CommandState::Unknown;
             vi.cmd_str.clear();
             return Ok(TextOutcome::Changed);
         }
         ParseResult::Incomplete => {
-            debug!("-> Incomplete");
             vi.cmd_state = CommandState::Incomplete;
             return Ok(TextOutcome::Changed);
         }
@@ -285,7 +281,6 @@ fn eval_normal(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
     };
 
     if let Vim::Repeat(mut mul) = cmd {
-        debug!("VIM |> {} * {:?} <- {:?}", mul, cmd, vi.cmd_str);
         let last_cmd = mem::take(&mut vi.repeat_cmd);
         let mut last_result = Ok(TextOutcome::Changed);
         loop {
@@ -293,7 +288,6 @@ fn eval_normal(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
                 vi.repeat_cmd = last_cmd;
                 break;
             }
-
             match execute_repeat(&last_cmd, state, vi) {
                 Ok(v) => last_result = Ok(v),
                 Err(e) => {
@@ -302,16 +296,12 @@ fn eval_normal(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
                     break;
                 }
             }
-
             mul -= 1;
         }
-
         last_result
     } else {
         if complete == Completed {
-            debug!("VIM C |> {:?} <- {:?}", cmd, vi.cmd_str);
             vi.exec_cmd = cmd.clone();
-
             match execute_normal(&cmd, state, vi) {
                 Ok(v) => {
                     if is_normal_memo(&cmd) {
@@ -322,9 +312,7 @@ fn eval_normal(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
                 Err(e) => Err(e),
             }
         } else {
-            debug!("VIM P |> {:?} <- {:?}", cmd, vi.cmd_str);
             vi.exec_cmd = cmd.clone();
-
             match execute_preliminary_normal(&cmd, state, vi) {
                 Ok(v) => Ok(v),
                 Err(e) => Err(e),
@@ -375,8 +363,6 @@ fn execute_repeat(
 ) -> Result<TextOutcome, VimError> {
     let mut r = TextOutcome::Changed;
 
-    debug!("execute repeat {:?}", cmd);
-
     match cmd {
         Vim::NoOp => r = TextOutcome::Unchanged,
         Vim::Append(mul) => {
@@ -425,7 +411,6 @@ fn execute_repeat(
 
     sync_styles(state, vi);
 
-    debug!("=> {:?}", r);
     Ok(r)
 }
 
@@ -435,8 +420,6 @@ fn execute_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     let mut r = TextOutcome::Changed;
-
-    debug!("execute {:?}", vim);
 
     match vim {
         Vim::NoOp => r = TextOutcome::Unchanged,
@@ -510,7 +493,6 @@ fn execute_normal(
 
     sync_styles(state, vi);
 
-    debug!("=> {:?}", r);
     Ok(r)
 }
 
@@ -544,9 +526,7 @@ fn eval_visual(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
     };
 
     if complete == Completed {
-        debug!("VIM V|> {:?} <- {:?}", cmd, vi.cmd_str);
         vi.exec_cmd = cmd.clone();
-
         match execute_visual(&cmd, state, vi) {
             Ok(v) => {
                 if is_visual_memo(&cmd) {
@@ -557,9 +537,7 @@ fn eval_visual(state: &mut TextAreaState, vi: &mut VI) -> Result<TextOutcome, Vi
             Err(e) => Err(e),
         }
     } else {
-        debug!("VIM |> preview {:?} <- {:?}", cmd, vi.cmd_str);
         vi.exec_cmd = cmd.clone();
-
         execute_preliminary_visual(&cmd, state, vi)
     }
 }
@@ -573,7 +551,6 @@ fn execute_visual(
 
     match vim {
         Vim::NoOp => r = TextOutcome::Unchanged,
-
         Vim::Change(_, _) => visual_change(state, vi),
         Vim::CopyClipboard(_, _) => visual_copy_clipboard(state, vi),
         Vim::Delete(_, _) => visual_delete(state, vi),
@@ -598,7 +575,6 @@ fn execute_preliminary_visual(
 
     match vim {
         Vim::NoOp => r = TextOutcome::Unchanged,
-
         Vim::Change(mul, Motion::SearchForward(s))
         | Vim::CopyClipboard(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, Motion::SearchForward(s))
@@ -633,7 +609,6 @@ fn is_visual_memo(vim: &Vim) -> bool {
 fn is_normal_memo(vim: &Vim) -> bool {
     match vim {
         Vim::NoOp => false,
-
         Vim::Append(..) => true,
         Vim::AppendLine(..) => true,
         Vim::Change(..) => true,
