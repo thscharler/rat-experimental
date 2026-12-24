@@ -53,12 +53,9 @@ fn handle_normal(
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             vi.mode = Mode::Normal;
-
             vi.cmd_str.clear();
             vi.cmd_state = CommandState::Execute;
-
             vi.exec_cmd = Vim::NoOp;
-
             vi.matches.clear();
             vi.finds.clear();
 
@@ -103,15 +100,11 @@ fn handle_insert(
             end_insert(state, vi);
 
             vi.mode = Mode::Normal;
-
             vi.cmd_str.clear();
             vi.cmd_state = CommandState::Execute;
-
             vi.exec_cmd = Vim::NoOp;
-
             vi.matches.sync = SyncRanges::FromTextArea;
             vi.finds.sync = SyncRanges::FromTextArea;
-            // todo: more?
 
             sync_styles(state, vi);
 
@@ -141,14 +134,10 @@ fn handle_visual(
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
             vi.mode = Mode::Normal;
-
             vi.cmd_str.clear();
             vi.cmd_state = CommandState::Execute;
-
             vi.exec_cmd = Vim::NoOp;
-
             vi.visual.clear();
-            // todo: more?
 
             sync_styles(state, vi);
 
