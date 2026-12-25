@@ -132,7 +132,7 @@ fn handle_insert(
 ) -> Result<TextOutcome, VimError> {
     match event {
         ct_event!(keycode press Esc) | ct_event!(key press CONTROL-'c') => event_flow!({
-            end_insert(state, vi);
+            end_insert(state, vi)?;
 
             vi.mode = Mode::Normal;
             vi.cmd_str.clear();
@@ -574,7 +574,7 @@ fn execute_plain_normal(
             TextOutcome::Changed
         }
         Vim::Paste(mul, register, cursor, opt) => {
-            paste_text(*mul, *register, *cursor, *opt, state, vi);
+            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
             TextOutcome::TextChanged
         }
         Vim::PrependLine(_mul) => {
@@ -752,7 +752,7 @@ fn execute_plain_visual(
             visual_yank(*register, state, vi);
             TextOutcome::Changed
         }
-        r => return Err(VimError::InvalidCommand),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
