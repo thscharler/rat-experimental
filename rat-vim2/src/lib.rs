@@ -1,6 +1,6 @@
 //!
 //! This implements VIM style editing for a
-//! [rat_widget::textarea::TextAreaState][rat_widget::textarea::TextAreaState].
+//! [rat_widget::textarea::TextAreaState].
 //!
 //! It needs some extra state stored in a `VI` struct.
 //!
@@ -159,6 +159,10 @@ impl VI {
 }
 
 pub mod vim_data {
+    //!
+    //! Structs for VI.
+    //!
+
     use crate::parser::{Completeness, ParseResult};
     use rat_widget::text::{TextPosition, upos_type};
     use std::ops::Range;
@@ -485,6 +489,7 @@ pub mod vim_data {
         I,
     }
 
+    /// Jump history.
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum History {
         PrevJump,
@@ -505,6 +510,7 @@ pub mod vim_data {
         Jump,
     }
 
+    /// Options for Paste.
     #[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
     pub enum PasteOpt {
         #[default]
@@ -513,6 +519,7 @@ pub mod vim_data {
         CursorAtEnd,
     }
 
+    /// Register for Yank.
     #[derive(Debug, PartialEq, Eq, Clone, Copy)]
     pub enum Register {
         Sink,

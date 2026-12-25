@@ -1,3 +1,7 @@
+//!
+//! Widget for a VIM like status line.
+//!
+
 use crate::VI;
 use crate::vim_data::Mode;
 use rat_widget::statusline_stacked::{SLANT_BL_TR, SLANT_TL_BR, StatusLineStacked};
@@ -9,7 +13,10 @@ use ratatui_core::text::{Line, Span};
 use ratatui_core::widgets::{StatefulWidget, Widget};
 use std::mem;
 
-#[derive(Debug)]
+///
+/// Render data from a VI struct.
+///
+#[derive(Debug, Default)]
 pub struct VIStatus<'a> {
     style: Style,
     name: &'a str,
@@ -36,41 +43,31 @@ impl<'a> VIStatus<'a> {
         }
     }
 
+    /// Base style.
     pub fn style(mut self, style: Style) -> Self {
         self.style = style;
         self
     }
 
-    pub fn msg(mut self, msg: String) -> Self {
-        self.msg = msg;
-        self
-    }
-
-    pub fn name(mut self, name: &'a str) -> Self {
-        self.name = name;
-        self
-    }
-
-    pub fn name_style(mut self, style: Style) -> Self {
-        self.name_style = style;
-        self
-    }
-
+    /// Style for normal mode
     pub fn normal_style(mut self, style: Style) -> Self {
         self.normal_style = style;
         self
     }
 
+    /// Style for insert mode.
     pub fn insert_style(mut self, style: Style) -> Self {
         self.insert_style = style;
         self
     }
 
+    /// Style for visual mode.
     pub fn visual_style(mut self, style: Style) -> Self {
         self.visual_style = style;
         self
     }
 
+    /// Style for the text position.
     pub fn pos_style(mut self, style: Style) -> Self {
         self.pos_style = style;
         self
