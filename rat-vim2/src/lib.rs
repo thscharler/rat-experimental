@@ -381,7 +381,7 @@ pub mod vim_data {
         Replace(u32, char),
         Scroll(u32, Scrolling),
         Undo(u32),
-        Visual(bool),
+        Visual(VSelect),
         VisualSwapDiagonal,
         VisualSwapLead,
         Yank(u32, Register, Motion),
@@ -595,6 +595,14 @@ pub mod vim_data {
                 (Direction::Backward, Direction::Backward) => Direction::Forward,
             }
         }
+    }
+
+    /// Visual selection
+    #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+    pub enum VSelect {
+        #[default]
+        Block,
+        Range,
     }
 
     /// Flag to sync any ranges with TextArea styles.

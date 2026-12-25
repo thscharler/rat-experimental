@@ -4,14 +4,14 @@ use crate::error::VimError;
 use crate::handle::change_op::*;
 use crate::handle::query::*;
 use crate::handle::visual_op::*;
-use crate::vim_data::{Mark, Mode, Motion, SyncRanges, Vim};
+use crate::vim_data::{Mark, Mode, Motion, SyncRanges, VSelect, Vim};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
 
 /// Begin visual mode.
-pub fn begin_visual(block: bool, state: &mut TextAreaState, vi: &mut VI) -> bool {
+pub fn begin_visual(block: VSelect, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.mode = Mode::Visual;
-    vi.visual.block = block;
+    vi.visual.block = block == VSelect::Block;
     vi.visual.anchor = state.cursor();
     vi.visual.lead = state.cursor();
     vi.visual.sync = SyncRanges::ToTextArea;
