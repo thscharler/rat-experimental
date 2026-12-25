@@ -90,8 +90,12 @@ fn handle_normal(
             parse_and_execute_normal(state, vi)?
         }),
         ct_event!(key press CONTROL-cc) => event_flow!({
-            vi.cmd_str.push(ctrl::ctrl(*cc));
-            parse_and_execute_normal(state, vi)?
+            if let Some(cc) = ctrl::ctrl(*cc) {
+                vi.cmd_str.push(cc);
+                parse_and_execute_normal(state, vi)?
+            } else {
+                TextOutcome::Unchanged
+            }
         }),
 
         ct_event!(keycode press Down) => event_flow!({
@@ -229,8 +233,12 @@ fn handle_visual(
             parse_and_execute_visual(state, vi)?
         }),
         ct_event!(key press CONTROL-cc) => event_flow!({
-            vi.cmd_str.push(ctrl::ctrl(*cc));
-            parse_and_execute_visual(state, vi)?
+            if let Some(cc) = ctrl::ctrl(*cc) {
+                vi.cmd_str.push(cc);
+                parse_and_execute_visual(state, vi)?
+            } else {
+                TextOutcome::Unchanged
+            }
         }),
 
         ct_event!(keycode press Down) => event_flow!({
@@ -444,7 +452,7 @@ fn execute_preliminary_normal(
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
         }
-        cmd => unimplemented!("{:?}", cmd),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
@@ -659,7 +667,7 @@ fn execute_insert(
             TextOutcome::Changed
         }
         Vim::NoOp => TextOutcome::Unchanged,
-        cmd => unimplemented!("{:?}", cmd),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
