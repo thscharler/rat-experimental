@@ -4,7 +4,7 @@
 
 use crate::parser::common::{parse_motion, parse_motion_or_textobject, parse_multiplier};
 use crate::parser::{ParseResult, ctrl};
-use crate::{BlockCursor, Mark, Motion, Scrolling, VI, Vim, peek, token};
+use crate::{BlockCursor, Mark, Motion, PasteOpt, Register, Scrolling, VI, Vim, peek, token};
 
 #[inline]
 pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
@@ -24,94 +24,132 @@ pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         .or_else(|| parse_change(mul, cmd, vi))
         .or_else(|| parse_delete(mul, cmd, vi))
         .or_else(|| parse_yank(mul, cmd, vi))
-        .or_else(|| parse_clipboard(mul, cmd, vi))
         .or_else(|| parse_other_edits(mul, cmd))
 }
 
 #[inline]
 fn parse_other_edits(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'p' => Vim::Paste(mul.unwrap_or(1), BlockCursor::AfterChar).completed(),
-        'P' => Vim::Paste(mul.unwrap_or(1), BlockCursor::BeforeChar).completed(),
-        'D' => Vim::Delete(mul.unwrap_or(1), Motion::EndOfLine).completed(),
+        'a' => Vim::Append(mul.unwrap_or(1)).completed(),
+        'o' => Vim::AppendLine(mul.unwrap_or(1)).completed(),
         'C' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
         's' => Vim::Change(mul.unwrap_or(1), Motion::Right).completed(),
         'S' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
-        'i' => Vim::Insert(mul.unwrap_or(1)).completed(),
-        'a' => Vim::Append(mul.unwrap_or(1)).completed(),
-        'o' => Vim::AppendLine(mul.unwrap_or(1)).completed(),
-        'O' => Vim::PrependLine(mul.unwrap_or(1)).completed(),
+        '<' => Vim::Dedent(mul.unwrap_or(1)).completed(),
+        'D' => Vim::Delete(mul.unwrap_or(1), Motion::EndOfLine).completed(),
         'x' => Vim::Delete(mul.unwrap_or(1), Motion::Right).completed(),
         'X' => Vim::Delete(mul.unwrap_or(1), Motion::Left).completed(),
-        'J' => Vim::JoinLines(mul.unwrap_or(1)).completed(),
-        'u' => Vim::Undo(mul.unwrap_or(1)).completed(),
-        ctrl::R => Vim::Redo(mul.unwrap_or(1)).completed(),
-        '<' => Vim::Dedent(mul.unwrap_or(1)).completed(),
         '>' => Vim::Indent(mul.unwrap_or(1)).completed(),
+        'i' => Vim::Insert(mul.unwrap_or(1)).completed(),
+        'J' => Vim::JoinLines(mul.unwrap_or(1)).completed(),
+        'O' => Vim::PrependLine(mul.unwrap_or(1)).completed(),
+        ctrl::R => Vim::Redo(mul.unwrap_or(1)).completed(),
         '.' => Vim::Repeat(mul.unwrap_or(1)).completed(),
-        _ => ParseResult::Continue,
-    }
-}
-
-#[inline]
-fn parse_clipboard(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    if token!(cmd) != '"' {
-        return ParseResult::Continue;
-    }
-
-    match token!(cmd) {
-        '*' => match token!(cmd) {
-            'y' => {
-                let (mul2, rest) = parse_multiplier(cmd, vi);
-                cmd = rest;
-
-                match parse_motion_or_textobject(mul2, cmd, vi) {
-                    ParseResult::Break(Vim::Move(mul2, motion), c) => {
-                        return Vim::CopyClipboard(mul.unwrap_or(1) * mul2, motion)
-                            .completed_with(c);
-                    }
-                    ParseResult::Break(..) => return Vim::Invalid.completed(),
-                    ParseResult::Incomplete => return ParseResult::Incomplete,
-                    ParseResult::Continue => {}
-                }
-
-                if token!(cmd) == 'y' {
-                    Vim::CopyClipboard(mul.unwrap_or(1), Motion::FullLine).completed()
-                } else {
-                    Vim::Invalid.completed()
-                }
-            }
-            'p' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::AfterChar).completed(),
-            'P' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::BeforeChar).completed(),
-            _ => ParseResult::Continue,
-        },
-        // todo: other registers
+        'u' => Vim::Undo(mul.unwrap_or(1)).completed(),
         _ => ParseResult::Continue,
     }
 }
 
 #[inline]
 fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    if token!(cmd) != 'y' {
-        return ParseResult::Continue;
-    }
-
-    let (mul2, rest) = parse_multiplier(cmd, vi);
-    cmd = rest;
-
-    match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Break(Vim::Move(mul2, motion), c) => {
-            return Vim::Yank(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+    let (register, register_token) = match peek!(cmd) {
+        ('"', rest) => {
+            cmd = rest;
+            (
+                match token!(cmd) {
+                    tok @ 'a'..='z' => Register::Named(tok),
+                    tok @ 'A'..='Z' => Register::Append(tok.to_ascii_lowercase()),
+                    tok @ '0'..='9' => Register::Numbered(tok as u8 - b'0'),
+                    '_' => Register::Sink,
+                    '*' | '+' => Register::Clipboard,
+                    '/' => Register::Match,
+                    '.' => Register::Insert,
+                    '%' => Register::File,
+                    ':' => Register::Cmd,
+                    _ => return Vim::Invalid.completed(),
+                },
+                true,
+            )
         }
-        ParseResult::Break(..) => return Vim::Invalid.completed(),
-        ParseResult::Incomplete => return ParseResult::Incomplete,
-        ParseResult::Continue => {}
-    }
+        _ => (Register::Numbered(0), false),
+    };
 
-    if token!(cmd) == 'y' {
-        Vim::Yank(mul.unwrap_or(1), Motion::FullLine).completed()
-    } else {
-        Vim::Invalid.completed()
+    match token!(cmd) {
+        'y' => {
+            let (mul2, rest) = parse_multiplier(cmd, vi);
+            cmd = rest;
+
+            match parse_motion_or_textobject(mul2, cmd, vi) {
+                ParseResult::Break(Vim::Move(mul2, motion), c) => {
+                    return Vim::Yank(mul.unwrap_or(1) * mul2, register, motion).completed_with(c);
+                }
+                ParseResult::Break(..) => return Vim::Invalid.completed(),
+                ParseResult::Incomplete => return ParseResult::Incomplete,
+                ParseResult::Continue => {}
+            }
+
+            if token!(cmd) == 'y' {
+                Vim::Yank(mul.unwrap_or(1), register, Motion::FullLine).completed()
+            } else {
+                Vim::Invalid.completed()
+            }
+        }
+        'Y' => Vim::Yank(mul.unwrap_or(1), register, Motion::FullLine).completed(),
+        'p' => Vim::Paste(
+            mul.unwrap_or(1),
+            register,
+            BlockCursor::AfterChar,
+            PasteOpt::None,
+        )
+        .completed(),
+        'P' => Vim::Paste(
+            mul.unwrap_or(1),
+            register,
+            BlockCursor::BeforeChar,
+            PasteOpt::None,
+        )
+        .completed(),
+        ']' | '[' => match token!(cmd) {
+            'p' => Vim::Paste(
+                mul.unwrap_or(1),
+                register,
+                BlockCursor::AfterChar,
+                PasteOpt::Indent,
+            )
+            .completed(),
+            'P' => Vim::Paste(
+                mul.unwrap_or(1),
+                register,
+                BlockCursor::BeforeChar,
+                PasteOpt::Indent,
+            )
+            .completed(),
+            _ => Vim::Invalid.completed(),
+        },
+        'g' => match token!(cmd) {
+            'p' => Vim::Paste(
+                mul.unwrap_or(1),
+                register,
+                BlockCursor::AfterChar,
+                PasteOpt::CursorAtEnd,
+            )
+            .completed(),
+            'P' => Vim::Paste(
+                mul.unwrap_or(1),
+                register,
+                BlockCursor::BeforeChar,
+                PasteOpt::CursorAtEnd,
+            )
+            .completed(),
+            _ => Vim::Invalid.completed(),
+        },
+        _ => {
+            if register_token {
+                Vim::Invalid.completed()
+            } else {
+                ParseResult::Continue
+            }
+        }
     }
 }
 

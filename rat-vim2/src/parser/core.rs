@@ -1,5 +1,3 @@
-use crate::parser::ParseResult;
-
 #[inline(always)]
 pub(super) fn ch_next(text: &str) -> Option<(char, &'_ str)> {
     let text_bytes = text.as_bytes();

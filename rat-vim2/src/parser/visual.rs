@@ -1,6 +1,6 @@
 use crate::parser::ParseResult;
 use crate::parser::common::{parse_motion_or_textobject, parse_multiplier};
-use crate::{Motion, VI, Vim, peek, token};
+use crate::{Motion, Register, VI, Vim, peek, token};
 
 #[inline]
 pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
@@ -26,7 +26,7 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         'O' => Vim::VisualSwapDiagonal.completed(),
         'd' => Vim::Delete(1, Motion::Visual).completed(),
         'c' => Vim::Change(1, Motion::Visual).completed(),
-        'y' => Vim::Yank(1, Motion::Visual).completed(),
+        'y' => Vim::Yank(1, Register::Numbered(0), Motion::Visual).completed(),
         '"' => {
             if token!(cmd) != '*' {
                 return Vim::Invalid.completed();
@@ -34,7 +34,7 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
             if token!(cmd) != 'y' {
                 return Vim::Invalid.completed();
             }
-            Vim::CopyClipboard(1, Motion::Visual).completed()
+            Vim::Yank(1, Register::Clipboard, Motion::Visual).completed()
         }
         _ => ParseResult::Continue,
     }
