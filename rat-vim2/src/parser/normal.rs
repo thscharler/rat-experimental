@@ -2,10 +2,11 @@
 //! vim-cmd parser.
 //!
 
+use crate::VI;
 use crate::parser::common::{parse_motion, parse_motion_or_textobject, parse_multiplier};
+use crate::parser::core::{peek, token};
 use crate::parser::{ParseResult, ctrl};
 use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, Scrolling, Vim};
-use crate::{VI, peek, token};
 
 #[inline]
 pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {

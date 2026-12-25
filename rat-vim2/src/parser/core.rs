@@ -95,7 +95,6 @@ fn from_utf8(code_units: &[u8]) -> char {
 }
 
 /// Get a token or return as 'incomplete'
-#[macro_export]
 macro_rules! token {
     (break $cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
@@ -119,7 +118,8 @@ macro_rules! token {
     }};
 }
 
-#[macro_export]
+pub(crate) use token;
+
 macro_rules! peek {
     (break $cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
@@ -134,3 +134,5 @@ macro_rules! peek {
         (tok, rest)
     }};
 }
+
+pub(crate) use peek;
