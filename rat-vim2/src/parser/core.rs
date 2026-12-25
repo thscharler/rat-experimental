@@ -1,23 +1,18 @@
 #[inline(always)]
 pub(super) fn ch_next(text: &str) -> Option<(char, &'_ str)> {
-    let text_bytes = text.as_bytes();
-    let len_bytes = text_bytes.len();
-
-    if len_bytes == 0 {
+    let len = text.len();
+    if len == 0 {
         return None;
     }
-
-    let idx = if len_bytes > 0 && (text_bytes[0] as i8) >= -0x40 {
-        1usize //
-    } else if len_bytes > 1 && (text_bytes[1] as i8) >= -0x40 {
-        2usize //
-    } else if len_bytes > 2 && (text_bytes[2] as i8) >= -0x40 {
-        3usize //
-    } else if len_bytes > 3 {
-        4usize //
-    } else {
-        unreachable!();
-    };
+    let mut idx = 0;
+    for i in 1..=min(4, len) {
+        debug!("test {}", i);
+        if text.is_char_boundary(i) {
+            debug!("boundary");
+            idx = i;
+            break;
+        }
+    }
 
     let (first, rest) = text.split_at(idx);
     let first = from_utf8(first.as_bytes());
@@ -118,6 +113,8 @@ macro_rules! token {
     }};
 }
 
+use log::debug;
+use std::cmp::min;
 pub(crate) use token;
 
 macro_rules! peek {
