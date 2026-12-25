@@ -4,6 +4,9 @@ use std::fmt::{Display, Formatter};
 #[derive(Debug)]
 pub enum VimError {
     SearchPattern,
+    InvalidCommand,
+    InvalidMode,
+    Unimplemented,
 }
 
 impl Error for VimError {}
