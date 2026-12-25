@@ -1,6 +1,6 @@
-use crate::parser::core::{ParseVim, ch_next, unknown};
+use crate::parser::core::{ParseVim, ch_next, parse_continue};
 use crate::parser::{ParseResult, ctrl};
-use crate::{History, Mark, Motion, TxtObj, VI, Vim, token, token_or_break};
+use crate::{History, Mark, Motion, TxtObj, VI, Vim, token};
 
 #[inline]
 pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
@@ -39,96 +39,97 @@ pub(super) fn parse_object(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
     match token!(cmd) {
         'a' => parse_exact_object(mul, TxtObj::A, cmd),
         'i' => parse_exact_object(mul, TxtObj::I, cmd),
-        _ => unknown(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
     match token!(cmd) {
-        'h' => Vim::Move(mul.unwrap_or(1), Motion::Left).complete(),
-        'l' => Vim::Move(mul.unwrap_or(1), Motion::Right).complete(),
-        '-' | 'k' => Vim::Move(mul.unwrap_or(1), Motion::Up).complete(),
-        '+' | 'j' | '\n' => Vim::Move(mul.unwrap_or(1), Motion::Down).complete(),
-        '_' => Vim::Move(mul.unwrap_or(1).saturating_sub(1), Motion::Down).complete(),
-        ctrl::U => Vim::Move(mul.unwrap_or(0), Motion::HalfPageUp).complete(),
-        ctrl::D => Vim::Move(mul.unwrap_or(0), Motion::HalfPageDown).complete(),
-        'H' => Vim::Move(mul.unwrap_or(0), Motion::ToTopOfScreen).complete(),
-        'M' => Vim::Move(mul.unwrap_or(0), Motion::ToMiddleOfScreen).complete(),
-        'L' => Vim::Move(mul.unwrap_or(0), Motion::ToBottomOfScreen).complete(),
-        '|' => Vim::Move(mul.unwrap_or(0), Motion::ToCol).complete(),
-        'w' => Vim::Move(mul.unwrap_or(1), Motion::NextWordStart).complete(),
-        'b' => Vim::Move(mul.unwrap_or(1), Motion::PrevWORDStart).complete(),
-        'e' => Vim::Move(mul.unwrap_or(1), Motion::NextWORDEnd).complete(),
+        'h' => Vim::Move(mul.unwrap_or(1), Motion::Left).completed(),
+        'l' => Vim::Move(mul.unwrap_or(1), Motion::Right).completed(),
+        '-' | 'k' => Vim::Move(mul.unwrap_or(1), Motion::Up).completed(),
+        '+' | 'j' | '\n' => Vim::Move(mul.unwrap_or(1), Motion::Down).completed(),
+        '_' => Vim::Move(mul.unwrap_or(1).saturating_sub(1), Motion::Down).completed(),
+        ctrl::U => Vim::Move(mul.unwrap_or(0), Motion::HalfPageUp).completed(),
+        ctrl::D => Vim::Move(mul.unwrap_or(0), Motion::HalfPageDown).completed(),
+        'H' => Vim::Move(mul.unwrap_or(0), Motion::ToTopOfScreen).completed(),
+        'M' => Vim::Move(mul.unwrap_or(0), Motion::ToMiddleOfScreen).completed(),
+        'L' => Vim::Move(mul.unwrap_or(0), Motion::ToBottomOfScreen).completed(),
+        '|' => Vim::Move(mul.unwrap_or(0), Motion::ToCol).completed(),
+        'w' => Vim::Move(mul.unwrap_or(1), Motion::NextWordStart).completed(),
+        'b' => Vim::Move(mul.unwrap_or(1), Motion::PrevWORDStart).completed(),
+        'e' => Vim::Move(mul.unwrap_or(1), Motion::NextWORDEnd).completed(),
         'G' => {
             if let Some(mul) = mul {
-                Vim::Move(mul, Motion::ToLine).complete()
+                Vim::Move(mul, Motion::ToLine).completed()
             } else {
-                Vim::Move(1, Motion::EndOfFile).complete()
+                Vim::Move(1, Motion::EndOfFile).completed()
             }
         }
-        '^' => Vim::Move(1, Motion::StartOfLineText).complete(),
-        '$' => Vim::Move(mul.unwrap_or(1), Motion::EndOfLine).complete(),
+        '^' => Vim::Move(1, Motion::StartOfLineText).completed(),
+        '$' => Vim::Move(mul.unwrap_or(1), Motion::EndOfLine).completed(),
         '%' => {
             if let Some(mul) = mul {
-                Vim::Move(mul, Motion::ToLinePercent).complete()
+                Vim::Move(mul, Motion::ToLinePercent).completed()
             } else {
-                Vim::Move(1, Motion::ToMatchingBrace).complete()
+                Vim::Move(1, Motion::ToMatchingBrace).completed()
             }
         }
 
         'f' => {
             let tok = token!(cmd);
-            Vim::Move(mul.unwrap_or(1), Motion::FindForward(tok)).complete()
+            Vim::Move(mul.unwrap_or(1), Motion::FindForward(tok)).completed()
         }
         'F' => {
             let tok = token!(cmd);
-            Vim::Move(mul.unwrap_or(1), Motion::FindBack(tok)).complete()
+            Vim::Move(mul.unwrap_or(1), Motion::FindBack(tok)).completed()
         }
         't' => {
             let tok = token!(cmd);
-            Vim::Move(mul.unwrap_or(1), Motion::FindTillForward(tok)).complete()
+            Vim::Move(mul.unwrap_or(1), Motion::FindTillForward(tok)).completed()
         }
         'T' => {
             let tok = token!(cmd);
-            Vim::Move(mul.unwrap_or(1), Motion::FindTillBack(tok)).complete()
+            Vim::Move(mul.unwrap_or(1), Motion::FindTillBack(tok)).completed()
         }
-        ';' => Vim::Move(mul.unwrap_or(1), Motion::FindRepeatNext).complete(),
-        ',' => Vim::Move(mul.unwrap_or(1), Motion::FindRepeatPrev).complete(),
-        '*' => Vim::Move(mul.unwrap_or(1), Motion::SearchWordForward).complete(),
-        '#' => Vim::Move(mul.unwrap_or(1), Motion::SearchWordBackward).complete(),
-        'n' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatNext).complete(),
-        'N' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatPrev).complete(),
+        ';' => Vim::Move(mul.unwrap_or(1), Motion::FindRepeatNext).completed(),
+        ',' => Vim::Move(mul.unwrap_or(1), Motion::FindRepeatPrev).completed(),
+        '*' => Vim::Move(mul.unwrap_or(1), Motion::SearchWordForward).completed(),
+        '#' => Vim::Move(mul.unwrap_or(1), Motion::SearchWordBackward).completed(),
+        'n' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatNext).completed(),
+        'N' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatPrev).completed(),
 
         '\'' => match token!(cmd) {
-            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), true)).complete(),
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, true)).complete(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, true)).complete(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, true)).complete(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, true)).complete(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, true)).complete(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, true)).complete(),
-            _ => unknown(),
+            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), true)).completed(),
+            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, true)).completed(),
+            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, true)).completed(),
+            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, true)).completed(),
+            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, true)).completed(),
+            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, true)).completed(),
+            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, true)).completed(),
+            _ => parse_continue(),
         },
         '`' => match token!(cmd) {
-            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), false)).complete(),
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, false)).complete(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, false)).complete(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, false)).complete(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, false)).complete(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, false)).complete(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, false)).complete(),
-            _ => unknown(),
+            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), false)).completed(),
+            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, false)).completed(),
+            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, false)).completed(),
+            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, false)).completed(),
+            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, false)).completed(),
+            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, false)).completed(),
+            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, false)).completed(),
+            _ => parse_continue(),
         },
-        ctrl::O => Vim::History(mul.unwrap_or(1), History::PrevJump).complete(),
-        ctrl::I => Vim::History(mul.unwrap_or(1), History::NextJump).complete(),
+        // todo: move
+        ctrl::O => Vim::History(mul.unwrap_or(1), History::PrevJump).completed(),
+        ctrl::I => Vim::History(mul.unwrap_or(1), History::NextJump).completed(),
 
         '/' => 'f: {
             let mut buf = vi.pop_tmp();
             loop {
-                let tok = token_or_break!(cmd);
+                let tok = token!(break cmd);
                 if tok == '\n' {
-                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).complete();
+                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).completed();
                 } else {
                     buf.push(tok);
                 }
@@ -138,34 +139,34 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
         '?' => 'f: {
             let mut buf = vi.pop_tmp();
             loop {
-                let tok = token_or_break!(cmd);
+                let tok = token!(break cmd);
                 if tok == '\n' {
-                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).complete();
+                    break 'f Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).completed();
                 } else {
                     buf.push(tok);
                 }
             }
             Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).preliminary()
         }
-        _ => unknown(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 fn parse_exact_object(mul: Option<u32>, txo: TxtObj, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'w' => Vim::Move(mul.unwrap_or(1), Motion::Word(txo)).complete(),
-        'W' => Vim::Move(mul.unwrap_or(1), Motion::WORD(txo)).complete(),
-        's' => Vim::Move(mul.unwrap_or(1), Motion::Sentence(txo)).complete(),
-        'p' => Vim::Move(mul.unwrap_or(1), Motion::Paragraph(txo)).complete(),
-        't' => Vim::Move(mul.unwrap_or(1), Motion::Tagged(txo)).complete(),
-        ']' | '[' => Vim::Move(mul.unwrap_or(1), Motion::Bracket(txo)).complete(),
-        ')' | '(' | 'b' => Vim::Move(mul.unwrap_or(1), Motion::Parenthesis(txo)).complete(),
-        '}' | '{' | 'B' => Vim::Move(mul.unwrap_or(1), Motion::Brace(txo)).complete(),
+        'w' => Vim::Move(mul.unwrap_or(1), Motion::Word(txo)).completed(),
+        'W' => Vim::Move(mul.unwrap_or(1), Motion::WORD(txo)).completed(),
+        's' => Vim::Move(mul.unwrap_or(1), Motion::Sentence(txo)).completed(),
+        'p' => Vim::Move(mul.unwrap_or(1), Motion::Paragraph(txo)).completed(),
+        't' => Vim::Move(mul.unwrap_or(1), Motion::Tagged(txo)).completed(),
+        ']' | '[' => Vim::Move(mul.unwrap_or(1), Motion::Bracket(txo)).completed(),
+        ')' | '(' | 'b' => Vim::Move(mul.unwrap_or(1), Motion::Parenthesis(txo)).completed(),
+        '}' | '{' | 'B' => Vim::Move(mul.unwrap_or(1), Motion::Brace(txo)).completed(),
         tok @ ('\'' | '"' | '`') => {
-            Vim::Move(mul.unwrap_or(1), Motion::Quoted(tok, txo)).complete()
+            Vim::Move(mul.unwrap_or(1), Motion::Quoted(tok, txo)).completed()
         }
-        '>' | '<' => Vim::Move(mul.unwrap_or(1), Motion::Angled(txo)).complete(),
-        _ => unknown(),
+        '>' | '<' => Vim::Move(mul.unwrap_or(1), Motion::Angled(txo)).completed(),
+        _ => parse_continue(),
     }
 }

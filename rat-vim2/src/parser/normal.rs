@@ -3,17 +3,17 @@
 //!
 
 use crate::parser::common::{parse_motion, parse_motion_or_textobject, parse_multiplier};
-use crate::parser::core::{ParseVim, ch_next, incomplete, unknown};
+use crate::parser::core::{ParseVim, ch_next, parse_continue, parse_incomplete};
 use crate::parser::{ParseResult, ctrl};
-use crate::{BlockCursor, Mark, Motion, Scrolling, VI, Vim, expect_token, flow, token};
+use crate::{BlockCursor, Mark, Motion, Scrolling, VI, Vim, token};
 
 #[inline]
 pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
     let Some((tok, _rest)) = ch_next(cmd) else {
-        return incomplete();
+        return parse_incomplete();
     };
     if tok == '0' {
-        return Vim::Move(1, Motion::StartOfLine).complete();
+        return Vim::Move(1, Motion::StartOfLine).completed();
     }
 
     let (mul, rest) = parse_multiplier(cmd, vi);
@@ -34,31 +34,31 @@ pub fn parse_normal(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
 #[inline]
 fn parse_other_edits(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'p' => Vim::Paste(mul.unwrap_or(1), BlockCursor::AfterChar).complete(),
-        'P' => Vim::Paste(mul.unwrap_or(1), BlockCursor::BeforeChar).complete(),
-        'D' => Vim::Delete(mul.unwrap_or(1), Motion::EndOfLine).complete(),
-        'C' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).complete(),
-        's' => Vim::Change(mul.unwrap_or(1), Motion::Right).complete(),
-        'S' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).complete(),
-        'i' => Vim::Insert(mul.unwrap_or(1)).complete(),
-        'a' => Vim::Append(mul.unwrap_or(1)).complete(),
-        'o' => Vim::AppendLine(mul.unwrap_or(1)).complete(),
-        'O' => Vim::PrependLine(mul.unwrap_or(1)).complete(),
-        'x' => Vim::Delete(mul.unwrap_or(1), Motion::Right).complete(),
-        'X' => Vim::Delete(mul.unwrap_or(1), Motion::Left).complete(),
-        'J' => Vim::JoinLines(mul.unwrap_or(1)).complete(),
-        'u' => Vim::Undo(mul.unwrap_or(1)).complete(),
-        ctrl::R => Vim::Redo(mul.unwrap_or(1)).complete(),
-        '<' => Vim::Dedent(mul.unwrap_or(1)).complete(),
-        '>' => Vim::Indent(mul.unwrap_or(1)).complete(),
-        '.' => Vim::Repeat(mul.unwrap_or(1)).complete(),
-        _ => unknown(),
+        'p' => Vim::Paste(mul.unwrap_or(1), BlockCursor::AfterChar).completed(),
+        'P' => Vim::Paste(mul.unwrap_or(1), BlockCursor::BeforeChar).completed(),
+        'D' => Vim::Delete(mul.unwrap_or(1), Motion::EndOfLine).completed(),
+        'C' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
+        's' => Vim::Change(mul.unwrap_or(1), Motion::Right).completed(),
+        'S' => Vim::Change(mul.unwrap_or(1), Motion::EndOfLine).completed(),
+        'i' => Vim::Insert(mul.unwrap_or(1)).completed(),
+        'a' => Vim::Append(mul.unwrap_or(1)).completed(),
+        'o' => Vim::AppendLine(mul.unwrap_or(1)).completed(),
+        'O' => Vim::PrependLine(mul.unwrap_or(1)).completed(),
+        'x' => Vim::Delete(mul.unwrap_or(1), Motion::Right).completed(),
+        'X' => Vim::Delete(mul.unwrap_or(1), Motion::Left).completed(),
+        'J' => Vim::JoinLines(mul.unwrap_or(1)).completed(),
+        'u' => Vim::Undo(mul.unwrap_or(1)).completed(),
+        ctrl::R => Vim::Redo(mul.unwrap_or(1)).completed(),
+        '<' => Vim::Dedent(mul.unwrap_or(1)).completed(),
+        '>' => Vim::Indent(mul.unwrap_or(1)).completed(),
+        '.' => Vim::Repeat(mul.unwrap_or(1)).completed(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 fn parse_clipboard(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    expect_token!('"', cmd);
+    token!(cmd, '"');
 
     match token!(cmd) {
         '*' => match token!(cmd) {
@@ -66,137 +66,136 @@ fn parse_clipboard(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<
                 let (mul2, rest) = parse_multiplier(cmd, vi);
                 cmd = rest;
 
-                flow!(match parse_motion_or_textobject(mul2, cmd, vi) {
-                    ParseResult::Parsed(Vim::Move(mul2, motion), c) => {
-                        let mul = mul.unwrap_or(1);
-                        Vim::CopyClipboard(mul * mul2, motion).parsed(c)
+                match parse_motion_or_textobject(mul2, cmd, vi) {
+                    ParseResult::Break(Vim::Move(mul2, motion), c) => {
+                        return Vim::CopyClipboard(mul.unwrap_or(1) * mul2, motion)
+                            .completed_with(c);
                     }
-                    ParseResult::Parsed(..) => unknown(),
-                    r => r,
-                });
+                    ParseResult::Break(..) => return parse_continue(),
+                    ParseResult::Incomplete => return parse_incomplete(),
+                    ParseResult::Continue => {}
+                }
 
-                expect_token!('y', cmd);
+                token!(cmd, 'y');
 
-                Vim::CopyClipboard(mul.unwrap_or(1), Motion::FullLine).complete()
+                Vim::CopyClipboard(mul.unwrap_or(1), Motion::FullLine).completed()
             }
-            'p' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::AfterChar).complete(),
-            'P' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::BeforeChar).complete(),
-            _ => unknown(),
+            'p' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::AfterChar).completed(),
+            'P' => Vim::PasteClipboard(mul.unwrap_or(1), BlockCursor::BeforeChar).completed(),
+            _ => parse_continue(),
         },
         // todo: other registers
-        _ => unknown(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 fn parse_yank(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    expect_token!('y', cmd);
-
-    let (mul2, rest) = parse_multiplier(cmd, vi);
-    cmd = rest;
-
-    flow!(match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Parsed(Vim::Move(mul2, motion), c) => {
-            let mul = mul.unwrap_or(1);
-            Vim::Yank(mul * mul2, motion).parsed(c)
-        }
-        ParseResult::Parsed(..) => unknown(),
-        r => r,
-    });
-
-    expect_token!('y', cmd);
-
-    Vim::Yank(mul.unwrap_or(1), Motion::FullLine).complete()
-}
-
-#[inline]
-fn parse_replace(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
-    expect_token!('r', cmd);
-
-    let tok = token!(cmd);
-    Vim::Replace(mul.unwrap_or(1), tok).complete()
-}
-
-#[inline]
-fn parse_change(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    expect_token!('c', cmd);
-
-    let (mul2, rest) = parse_multiplier(cmd, vi);
-    cmd = rest;
-
-    flow!(match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Parsed(v, c) => match v {
-            Vim::Move(mul2, motion) => {
-                let mul = mul.unwrap_or(1);
-                Vim::Change(mul * mul2, motion).parsed(c)
-            }
-            _ => unknown(),
-        },
-        r => r,
-    });
-
-    expect_token!('c', cmd);
-
-    Vim::Change(mul.unwrap_or(1), Motion::FullLine).complete()
-}
-
-#[inline]
-fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    expect_token!('d', cmd);
+    token!(cmd, 'y');
 
     let (mul2, rest) = parse_multiplier(cmd, vi);
     cmd = rest;
 
     match parse_motion_or_textobject(mul2, cmd, vi) {
-        ParseResult::Parsed(v, c) => match v {
-            Vim::Move(mul2, motion) => {
-                let mul = mul.unwrap_or(1);
-                Vim::Delete(mul * mul2, motion).parsed(c)
-            }
-            _ => unknown(),
-        },
-        r => r,
+        ParseResult::Break(Vim::Move(mul2, motion), c) => {
+            return Vim::Yank(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+        }
+        ParseResult::Break(..) => return parse_continue(),
+        ParseResult::Incomplete => return parse_incomplete(),
+        ParseResult::Continue => {}
     }
+
+    token!(cmd, 'y');
+
+    Vim::Yank(mul.unwrap_or(1), Motion::FullLine).completed()
+}
+
+#[inline]
+fn parse_replace(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
+    token!(cmd, 'r');
+
+    let tok = token!(cmd);
+    Vim::Replace(mul.unwrap_or(1), tok).completed()
+}
+
+#[inline]
+fn parse_change(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
+    token!(cmd, 'c');
+
+    let (mul2, rest) = parse_multiplier(cmd, vi);
+    cmd = rest;
+
+    match parse_motion_or_textobject(mul2, cmd, vi) {
+        ParseResult::Break(Vim::Move(mul2, motion), c) => {
+            return Vim::Change(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+        }
+        ParseResult::Break(..) => return parse_continue(),
+        ParseResult::Incomplete => return parse_incomplete(),
+        ParseResult::Continue => {}
+    }
+
+    token!(cmd, 'c');
+
+    Vim::Change(mul.unwrap_or(1), Motion::FullLine).completed()
+}
+
+#[inline]
+fn parse_delete(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
+    token!(cmd, 'd');
+
+    let (mul2, rest) = parse_multiplier(cmd, vi);
+    cmd = rest;
+
+    match parse_motion_or_textobject(mul2, cmd, vi) {
+        ParseResult::Break(Vim::Move(mul2, motion), c) => {
+            return Vim::Delete(mul.unwrap_or(1) * mul2, motion).completed_with(c);
+        }
+        ParseResult::Break(..) => return parse_continue(),
+        ParseResult::Incomplete => return parse_incomplete(),
+        ParseResult::Continue => {}
+    }
+
+    parse_continue()
 }
 
 #[inline]
 fn parse_scroll(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
         'z' => match token!(cmd) {
-            'z' => Vim::Scroll(1, Scrolling::MiddleOfScreen).complete(),
-            't' => Vim::Scroll(1, Scrolling::TopOfScreen).complete(),
-            'b' => Vim::Scroll(1, Scrolling::BottomOfScreen).complete(),
-            _ => unknown(),
+            'z' => Vim::Scroll(1, Scrolling::MiddleOfScreen).completed(),
+            't' => Vim::Scroll(1, Scrolling::TopOfScreen).completed(),
+            'b' => Vim::Scroll(1, Scrolling::BottomOfScreen).completed(),
+            _ => parse_continue(),
         },
-        ctrl::Y => Vim::Scroll(mul.unwrap_or(1), Scrolling::Up).complete(),
-        ctrl::E => Vim::Scroll(mul.unwrap_or(1), Scrolling::Down).complete(),
-        ctrl::B => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageUp).complete(),
-        ctrl::F => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageDown).complete(),
-        _ => unknown(),
+        ctrl::Y => Vim::Scroll(mul.unwrap_or(1), Scrolling::Up).completed(),
+        ctrl::E => Vim::Scroll(mul.unwrap_or(1), Scrolling::Down).completed(),
+        ctrl::B => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageUp).completed(),
+        ctrl::F => Vim::Scroll(mul.unwrap_or(1), Scrolling::PageDown).completed(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 fn parse_visual(mut cmd: &str) -> ParseResult<Vim> {
     match token!(cmd) {
-        'v' => Vim::Visual(false).complete(),
-        ctrl::V => Vim::Visual(true).complete(),
-        _ => unknown(),
+        'v' => Vim::Visual(false).completed(),
+        ctrl::V => Vim::Visual(true).completed(),
+        _ => parse_continue(),
     }
 }
 
 #[inline]
 fn parse_mark(mut cmd: &str) -> ParseResult<Vim> {
-    expect_token!('m', cmd);
+    token!(cmd, 'm');
 
     match token!(cmd) {
-        tok @ 'a'..'z' => Vim::Mark(Mark::Char(tok)).complete(),
-        '\'' | '`' => Vim::Mark(Mark::Jump).complete(),
-        '[' => Vim::Mark(Mark::ChangeStart).complete(),
-        ']' => Vim::Mark(Mark::ChangeEnd).complete(),
-        '<' => Vim::Mark(Mark::VisualAnchor).complete(),
-        '>' => Vim::Mark(Mark::VisualLead).complete(),
-        '^' => Vim::Mark(Mark::Insert).complete(),
-        _ => unknown(),
+        tok @ 'a'..'z' => Vim::Mark(Mark::Char(tok)).completed(),
+        '\'' | '`' => Vim::Mark(Mark::Jump).completed(),
+        '[' => Vim::Mark(Mark::ChangeStart).completed(),
+        ']' => Vim::Mark(Mark::ChangeEnd).completed(),
+        '<' => Vim::Mark(Mark::VisualAnchor).completed(),
+        '>' => Vim::Mark(Mark::VisualLead).completed(),
+        '^' => Vim::Mark(Mark::Insert).completed(),
+        _ => parse_continue(),
     }
 }

@@ -340,7 +340,7 @@ fn parse_and_execute_normal(
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
     let (cmd, complete) = match parse_normal(&cmd_str, vi) {
-        ParseResult::Unknown => {
+        ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
             vi.push_tmp(cmd_str);
             return Ok(TextOutcome::Changed);
@@ -350,12 +350,12 @@ fn parse_and_execute_normal(
             vi.put_cmd(cmd_str);
             return Ok(TextOutcome::Changed);
         }
-        ParseResult::Parsed(cmd, Completed) => {
+        ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
             vi.push_tmp(cmd_str);
             (cmd, Completed)
         }
-        ParseResult::Parsed(cmd, Preliminary) => (cmd, Preliminary),
+        ParseResult::Break(cmd, Preliminary) => (cmd, Preliminary),
     };
 
     let r = execute_normal(&cmd, complete, state, vi);
@@ -668,7 +668,7 @@ fn parse_and_execute_visual(
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
     let (cmd, complete) = match parse_visual(&cmd_str, vi) {
-        ParseResult::Unknown => {
+        ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
             vi.push_tmp(cmd_str);
             return Ok(TextOutcome::Changed);
@@ -678,12 +678,12 @@ fn parse_and_execute_visual(
             vi.put_cmd(cmd_str);
             return Ok(TextOutcome::Changed);
         }
-        ParseResult::Parsed(vim, Completed) => {
+        ParseResult::Break(vim, Completed) => {
             vi.cmd_state = CommandState::Execute;
             vi.push_tmp(cmd_str);
             (vim, Completed)
         }
-        ParseResult::Parsed(vim, Preliminary) => (vim, Preliminary),
+        ParseResult::Break(vim, Preliminary) => (vim, Preliminary),
     };
 
     let r = execute_visual(&cmd, complete, state, vi);

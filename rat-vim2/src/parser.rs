@@ -16,9 +16,9 @@ pub enum Completeness {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[must_use]
 pub enum ParseResult<T> {
-    Unknown,
     Incomplete,
-    Parsed(T, Completeness),
+    Continue,
+    Break(T, Completeness),
 }
 
 impl<T> ParseResult<T>
@@ -27,7 +27,7 @@ where
 {
     #[inline(always)]
     pub(crate) fn or_else(self, other_fn: impl FnOnce() -> ParseResult<T>) -> ParseResult<T> {
-        if self == ParseResult::Unknown {
+        if self == ParseResult::Continue {
             other_fn()
         } else {
             self

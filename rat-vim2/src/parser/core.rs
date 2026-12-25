@@ -7,18 +7,18 @@ where
     Self: Sized,
 {
     #[inline(always)]
-    fn complete(self) -> ParseResult<Self> {
-        ParseResult::Parsed(self, Completed)
+    fn completed(self) -> ParseResult<Self> {
+        ParseResult::Break(self, Completed)
     }
 
     #[inline(always)]
     fn preliminary(self) -> ParseResult<Self> {
-        ParseResult::Parsed(self, Preliminary)
+        ParseResult::Break(self, Preliminary)
     }
 
     #[inline(always)]
-    fn parsed(self, completeness: Completeness) -> ParseResult<Self> {
-        ParseResult::Parsed(self, completeness)
+    fn completed_with(self, completeness: Completeness) -> ParseResult<Self> {
+        ParseResult::Break(self, completeness)
     }
 }
 
@@ -121,58 +121,19 @@ fn from_utf8(code_units: &[u8]) -> char {
 }
 
 #[inline(always)]
-pub(super) fn unknown<T>() -> ParseResult<T> {
-    ParseResult::Unknown
+pub(super) fn parse_continue<T>() -> ParseResult<T> {
+    ParseResult::Continue
 }
 
 #[inline(always)]
-pub(super) fn incomplete<T>() -> ParseResult<T> {
+pub(super) fn parse_incomplete<T>() -> ParseResult<T> {
     ParseResult::Incomplete
 }
 
-#[macro_export]
-macro_rules! flow {
-    ($x:expr) => {{
-        let r = $x;
-        if r != ParseResult::Unknown {
-            return r;
-        }
-    }};
-}
-
+/// Get a token or return as 'incomplete'
 #[macro_export]
 macro_rules! token {
-    ($cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::incomplete();
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
-        }
-        tok
-    }};
-}
-
-#[macro_export]
-macro_rules! expect_token {
-    ($tok:expr, $cmd:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::incomplete();
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
-        }
-        if $tok != tok {
-            return ParseResult::Unknown;
-        }
-    }};
-}
-
-#[macro_export]
-macro_rules! token_or_break {
-    ($cmd:expr) => {{
+    (break $cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
             break;
         };
@@ -181,5 +142,71 @@ macro_rules! token_or_break {
             $cmd = rest;
         }
         tok
+    }};
+    (break $cmd:expr, $cmp:expr) => {{
+        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
+            break;
+        };
+        #[allow(unused_assignments)]
+        {
+            $cmd = rest;
+        }
+        if $cmp != tok {
+            return parse_continue();
+        }
+    }};
+    ($cmd:expr) => {{
+        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
+            return crate::parser::core::parse_incomplete();
+        };
+        #[allow(unused_assignments)]
+        {
+            $cmd = rest;
+        }
+        tok
+    }};
+    ($cmd:expr, $cmp:expr) => {{
+        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
+            return crate::parser::core::parse_incomplete();
+        };
+        #[allow(unused_assignments)]
+        {
+            $cmd = rest;
+        }
+        if $cmp != tok {
+            return parse_continue();
+        }
+    }};
+}
+
+#[macro_export]
+macro_rules! peek {
+    (break $cmd:expr) => {{
+        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
+            break;
+        };
+        (tok, rest)
+    }};
+    (break $cmd:expr, $cmp:expr) => {{
+        let Some((tok, _rest)) = crate::parser::core::ch_next($cmd) else {
+            break;
+        };
+        if $cmp != tok {
+            return parse_continue();
+        }
+    }};
+    ($cmd:expr) => {{
+        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
+            return crate::parser::core::parse_incomplete();
+        };
+        (tok, rest)
+    }};
+    ($cmd:expr, $cmp:expr) => {{
+        let Some((tok, _rest)) = crate::parser::core::ch_next($cmd) else {
+            return crate::parser::core::parse_incomplete();
+        };
+        if $cmp != tok {
+            return parse_continue();
+        }
     }};
 }
