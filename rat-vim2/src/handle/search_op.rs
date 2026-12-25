@@ -3,6 +3,7 @@ use crate::handle::query::*;
 use crate::{Direction, VI};
 use rat_widget::textarea::TextAreaState;
 
+/// Search regex backwards.
 pub fn search_back(
     mul: u32,
     term: &str,
@@ -15,6 +16,7 @@ pub fn search_back(
     Ok(())
 }
 
+/// Search regex forwards.
 pub fn search_fwd(
     mul: u32,
     term: &str,

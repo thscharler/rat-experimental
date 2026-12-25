@@ -4,21 +4,23 @@ use crate::handle::query::*;
 use crate::{Mark, Motion, VI};
 use rat_widget::textarea::TextAreaState;
 
+/// Move the cursor.
 pub fn move_cursor(
     mul: u32,
     motion: &Motion,
     state: &mut TextAreaState,
     vi: &mut VI,
-) -> Result<(), VimError> {
+) -> Result<bool, VimError> {
     if let Some(npos) = motion_end_position(mul, motion, state, vi)? {
         if is_motion_a_jump(motion) {
             q_set_mark(Mark::Jump, state.cursor(), vi);
         }
         state.set_cursor(npos, false);
     }
-    Ok(())
+    Ok(true)
 }
 
+/// Jump around in the jump history.
 pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) {
     vi.marks.jump_idx = vi.marks.jump_idx.saturating_add_signed(mul as isize);
     if vi.marks.jump_idx > vi.marks.jump.len() {
@@ -30,6 +32,7 @@ pub fn jump_history(mul: i32, state: &mut TextAreaState, vi: &mut VI) {
     }
 }
 
+/// Jump around in the change history.
 pub fn jump_change(mul: i32, state: &mut TextAreaState, vi: &mut VI) {
     vi.marks.change_idx = vi.marks.change_idx.saturating_add_signed(mul as isize);
     if vi.marks.change_idx > vi.marks.change.len() {

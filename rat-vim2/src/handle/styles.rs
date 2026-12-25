@@ -2,12 +2,16 @@ use crate::handle::query::*;
 use crate::{Direction, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges, VI};
 use rat_widget::textarea::TextAreaState;
 
+/// Synchronizes styles for Matches, Finds and the Visual selection.
+///
+/// Can sync both ways depending on each sync setting.
 pub fn sync_styles(state: &mut TextAreaState, vi: &mut VI) {
     sync_matches(state, vi);
     sync_finds(state, vi);
     sync_visual(state, vi);
 }
 
+/// Synchronize matches.
 fn sync_matches(state: &mut TextAreaState, vi: &mut VI) {
     match vi.matches.sync {
         SyncRanges::None => {}
@@ -27,6 +31,7 @@ fn sync_matches(state: &mut TextAreaState, vi: &mut VI) {
     }
 }
 
+/// Synchronize finds.
 fn sync_finds(state: &mut TextAreaState, vi: &mut VI) {
     match vi.finds.sync {
         SyncRanges::None => {}
@@ -46,6 +51,7 @@ fn sync_finds(state: &mut TextAreaState, vi: &mut VI) {
     }
 }
 
+/// Synchronize the visual selection.
 fn sync_visual(state: &mut TextAreaState, vi: &mut VI) {
     match vi.visual.sync {
         SyncRanges::None => {}

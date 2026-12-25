@@ -1,6 +1,7 @@
 use crate::VI;
 use rat_widget::textarea::TextAreaState;
 
+/// Scroll to the current match.
 pub fn scroll_to_search_idx(state: &mut TextAreaState, vi: &mut VI) {
     if let Some(idx) = vi.matches.idx {
         let pos = state.byte_pos(vi.matches.list[idx].0.start);
@@ -8,6 +9,7 @@ pub fn scroll_to_search_idx(state: &mut TextAreaState, vi: &mut VI) {
     }
 }
 
+/// Scroll the cursor line to the middle.
 pub fn scroll_cursor_to_middle(state: &mut TextAreaState) {
     let c = state.cursor();
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
@@ -23,6 +25,7 @@ pub fn scroll_cursor_to_middle(state: &mut TextAreaState) {
     }
 }
 
+/// Scroll the cursor line to the bottom.
 pub fn scroll_cursor_to_bottom(state: &mut TextAreaState) {
     let c = state.cursor();
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
@@ -38,6 +41,7 @@ pub fn scroll_cursor_to_bottom(state: &mut TextAreaState) {
     }
 }
 
+/// Scroll the cursor line to the top.
 pub fn scroll_cursor_to_top(state: &mut TextAreaState) {
     let c = state.cursor();
     if let Some((_rx, ry)) = state.pos_to_relative_screen(c) {
@@ -52,14 +56,17 @@ pub fn scroll_cursor_to_top(state: &mut TextAreaState) {
     }
 }
 
+/// Scroll up lines.
 pub fn scroll_up(mul: u32, state: &mut TextAreaState) {
     state.scroll_up(mul);
 }
 
+/// Scroll down lines.
 pub fn scroll_down(mul: u32, state: &mut TextAreaState) {
     state.scroll_down(mul);
 }
 
+/// Scroll up mul pages.
 pub fn scroll_page_up(mul: u32, state: &mut TextAreaState, vi: &mut VI) {
     if vi.page.0 != state.vertical_page() {
         vi.page = (state.vertical_page(), state.vertical_page() / 2);
@@ -68,6 +75,7 @@ pub fn scroll_page_up(mul: u32, state: &mut TextAreaState, vi: &mut VI) {
     state.scroll_up((vi.page.0 * mul).saturating_sub(2));
 }
 
+/// Scroll down mul pages.
 pub fn scroll_page_down(mul: u32, state: &mut TextAreaState, vi: &mut VI) {
     if vi.page.0 != state.vertical_page() {
         vi.page = (state.vertical_page(), state.vertical_page() / 2);

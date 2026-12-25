@@ -5,6 +5,7 @@ use crate::{Mark, Mode, Motion, Register, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
 
+/// Change the visual selection with a motion.
 pub fn visual_move(
     mul: u32,
     motion: &Motion,
@@ -19,6 +20,7 @@ pub fn visual_move(
     Ok(())
 }
 
+/// Swap the diagonal of the visual selection.
 pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
@@ -29,6 +31,7 @@ pub fn visual_swap_diagonal(state: &mut TextAreaState, vi: &mut VI) {
     state.set_cursor(vi.visual.lead, false);
 }
 
+/// Switch lead and anchor of the visual selection.
 pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
     let anchor = vi.visual.anchor;
     let lead = vi.visual.lead;
@@ -39,6 +42,7 @@ pub fn visual_swap_lead(state: &mut TextAreaState, vi: &mut VI) {
     state.set_cursor(vi.visual.lead, false);
 }
 
+/// Delete the visual selection.
 pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
     // undo would restore these.
     state.remove_style_fully(STYLE_VISUAL);
@@ -131,6 +135,7 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> Result<bool,
     Ok(true)
 }
 
+/// Yank the visual selection to some register.
 pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -> bool {
     // undo would restore these.
     state.remove_style_fully(STYLE_VISUAL);

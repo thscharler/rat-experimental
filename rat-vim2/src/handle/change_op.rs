@@ -8,6 +8,7 @@ use std::cmp::min;
 use std::mem;
 use std::ops::Range;
 
+/// Re-prepend the last text-insert.
 pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
@@ -21,6 +22,7 @@ pub fn prepend_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) ->
     r
 }
 
+/// Re-insert the last text-insert.
 pub fn append_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
@@ -34,6 +36,7 @@ pub fn append_line_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> 
     r
 }
 
+/// Re-append the last text-insert.
 pub fn append_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
@@ -47,6 +50,7 @@ pub fn append_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool 
     r
 }
 
+/// Re-insert the last text-insert.
 pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool {
     let mut r = false;
     if mul > 0 {
@@ -60,14 +64,15 @@ pub fn insert_str(mut mul: u32, state: &mut TextAreaState, vi: &mut VI) -> bool 
     r
 }
 
+/// Insert a char.
 pub fn insert_char(cc: char, state: &mut TextAreaState, vi: &mut VI) -> bool {
     vi.finds.sync = SyncRanges::FromTextArea;
     vi.matches.sync = SyncRanges::FromTextArea;
     vi.repeat_insert_text.push(cc);
-    q_insert(cc, state);
-    true
+    q_insert(cc, state)
 }
 
+/// Replace text with single char.
 pub fn replace_text(
     mut mul: u32,
     cc: char,
@@ -94,6 +99,7 @@ pub fn replace_text(
     }
 }
 
+/// Change text.
 pub fn change_text_str(
     mul: u32,
     motion: &Motion,
@@ -117,7 +123,7 @@ fn change_range(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state);
+    let start = motion_start_position(motion, state)?;
     let end = match motion {
         Motion::NextWordStart => Some(q_next_word_end(mul, state)),
         Motion::FullLine => Some(q_end_of_line(mul, state)),
@@ -162,7 +168,7 @@ fn delete_range(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state);
+    let start = motion_start_position(motion, state)?;
     let end = match motion {
         Motion::NextWordStart => Some(q_next_word_end(mul, state)),
         _ => motion_end_position(mul, motion, state, vi)?,
@@ -249,7 +255,7 @@ fn yank_range(
     state: &mut TextAreaState,
     vi: &mut VI,
 ) -> Result<Option<Range<TextPosition>>, VimError> {
-    let start = motion_start_position(motion, state);
+    let start = motion_start_position(motion, state)?;
     let end = motion_end_position(mul, motion, state, vi)?;
     Ok(start_end_to_range(start, end))
 }
