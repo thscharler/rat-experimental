@@ -1,5 +1,6 @@
+use crate::VI;
 use crate::handle::query::*;
-use crate::{Mark, VI};
+use crate::vim_data::Mark;
 use rat_widget::textarea::TextAreaState;
 
 /// Set a text-mark.

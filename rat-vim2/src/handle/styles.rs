@@ -1,5 +1,6 @@
 use crate::handle::query::*;
-use crate::{Direction, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges, VI};
+use crate::vim_data::{Direction, SyncRanges};
+use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
 use rat_widget::textarea::TextAreaState;
 
 /// Synchronizes styles for Matches, Finds and the Visual selection.

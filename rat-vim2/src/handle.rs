@@ -1,3 +1,4 @@
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
 use crate::handle::mark_op::*;
@@ -8,7 +9,7 @@ use crate::handle::search_op::*;
 use crate::handle::styles::*;
 use crate::handle::visual_op::*;
 use crate::parser::{Completeness, Completeness::*, ParseResult, ctrl, parse_normal, parse_visual};
-use crate::{CommandState, History, Mode, Motion, Scrolling, SyncRanges, VI, Vim};
+use crate::vim_data::{CommandState, History, Mode, Motion, Scrolling, SyncRanges, Vim};
 use rat_widget::event::{HandleEvent, MouseOnly, ScrollOutcome, TextOutcome, ct_event, event_flow};
 use rat_widget::focus::HasFocus;
 use rat_widget::scrolled::ScrollAreaState;

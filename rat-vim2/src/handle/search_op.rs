@@ -1,6 +1,7 @@
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::query::*;
-use crate::{Direction, VI};
+use crate::vim_data::Direction;
 use rat_widget::textarea::TextAreaState;
 
 /// Search regex backwards.

@@ -1,11 +1,10 @@
-use crate::Vim;
-
 mod common;
 mod core;
 mod normal;
 mod visual;
 
 pub mod ctrl;
+use crate::vim_data::Vim;
 pub use normal::parse_normal;
 pub use visual::parse_visual;
 

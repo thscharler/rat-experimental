@@ -1,7 +1,8 @@
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::{Mark, Motion, VI};
+use crate::vim_data::{Mark, Motion};
 use rat_widget::textarea::TextAreaState;
 
 /// Move the cursor.

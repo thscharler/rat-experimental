@@ -1,6 +1,7 @@
 use crate::parser::core::ch_next;
 use crate::parser::{ParseResult, ctrl};
-use crate::{History, Mark, MarkOpt, Motion, TxtObj, VI, Vim, token};
+use crate::vim_data::{History, Mark, MarkOpt, Motion, TxtObj, Vim};
+use crate::{VI, token};
 
 #[inline]
 pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {

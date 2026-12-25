@@ -1,6 +1,7 @@
 use crate::parser::ParseResult;
 use crate::parser::common::{parse_motion_or_textobject, parse_multiplier};
-use crate::{Motion, Register, VI, Vim, peek, token};
+use crate::vim_data::{Motion, Register, Vim};
+use crate::{VI, peek, token};
 
 #[inline]
 pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {

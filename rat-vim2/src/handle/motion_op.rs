@@ -1,7 +1,8 @@
 use crate::TextPosition;
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::query::*;
-use crate::{Motion, TxtObj, VI};
+use crate::vim_data::{Motion, TxtObj};
 use rat_widget::textarea::TextAreaState;
 use std::ops::Range;
 

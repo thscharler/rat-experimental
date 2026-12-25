@@ -1,7 +1,8 @@
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::{BlockCursor, Mark, Motion, PasteOpt, Register, SyncRanges, VI};
+use crate::vim_data::{BlockCursor, Mark, Motion, PasteOpt, Register, SyncRanges};
 use crate::{TextPosition, upos_type};
 use rat_widget::textarea::TextAreaState;
 use std::cmp::min;

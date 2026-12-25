@@ -1,9 +1,10 @@
 use crate::TextPosition;
+use crate::VI;
 use crate::error::VimError;
 use crate::handle::change_op::*;
 use crate::handle::query::*;
 use crate::handle::visual_op::*;
-use crate::{Mark, Mode, Motion, SyncRanges, VI, Vim};
+use crate::vim_data::{Mark, Mode, Motion, SyncRanges, Vim};
 use rat_widget::textarea::TextAreaState;
 use std::mem;
 

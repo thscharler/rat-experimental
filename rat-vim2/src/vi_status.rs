@@ -1,4 +1,5 @@
-use crate::{Mode, VI};
+use crate::VI;
+use crate::vim_data::Mode;
 use rat_widget::statusline_stacked::{SLANT_BL_TR, SLANT_TL_BR, StatusLineStacked};
 use rat_widget::textarea::TextAreaState;
 use ratatui_core::buffer::Buffer;

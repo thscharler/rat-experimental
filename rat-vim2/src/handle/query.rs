@@ -1,9 +1,7 @@
 use crate::error::VimError;
 use crate::parser::ctrl;
-use crate::{
-    Direction, Finds, Mark, MarkOpt, Matches, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges,
-    TxtObj, VI,
-};
+use crate::vim_data::{Direction, Finds, Mark, MarkOpt, Matches, SyncRanges, TxtObj};
+use crate::{STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, VI};
 use crate::{TextPosition, upos_type};
 use rat_widget::text::{Cursor, Grapheme, TextRange};
 use rat_widget::textarea::TextAreaState;
