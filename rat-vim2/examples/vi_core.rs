@@ -20,12 +20,14 @@ use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
 use ratatui_core::style::Style;
 use ratatui_core::widgets::{StatefulWidget, Widget};
+use ratatui_crossterm::crossterm::ExecutableCommand;
+use ratatui_crossterm::crossterm::cursor::SetCursorStyle;
 use ratatui_crossterm::crossterm::event::Event;
 use ratatui_widgets::block::{Block, Padding};
 use ratatui_widgets::paragraph::Paragraph;
 use ropey::Rope;
 use std::fs::File;
-use std::io::BufReader;
+use std::io::{BufReader, stdout};
 use std::time::{Duration, SystemTime};
 
 mod mini_salsa;
@@ -53,6 +55,7 @@ fn main() -> Result<(), anyhow::Error> {
     run_ui(
         "vi core",
         |ctx, _| {
+            stdout().execute(SetCursorStyle::BlinkingBlock)?;
             ctx.hide_timing = true;
             Ok(())
         },
