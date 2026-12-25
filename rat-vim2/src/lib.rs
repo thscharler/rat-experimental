@@ -1,6 +1,7 @@
 use std::mem;
 use std::ops::Range;
 
+use crate::parser::{Completeness, ParseResult};
 use rat_widget::text::STYLE_SELECT;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 
@@ -67,41 +68,64 @@ impl Default for VI {
             visual: Default::default(),
             yank: Default::default(),
             page: Default::default(),
-            tmp: vec![String::default(); 4],
+            tmp: vec![String::with_capacity(32); 4],
         }
     }
 }
 
 impl VI {
-    pub(crate) fn put_cmd(&mut self, cmd: String) {
-        let tmp_str = mem::replace(&mut self.cmd_str, cmd);
-        self.push_tmp(tmp_str);
-    }
-
-    pub(crate) fn take_cmd(&mut self) -> String {
-        let tmp_str = self.pop_tmp();
-        mem::replace(&mut self.cmd_str, tmp_str)
-    }
-
-    pub(crate) fn pop_tmp(&mut self) -> String {
-        self.tmp.pop().unwrap_or_else(String::new)
-    }
-
-    pub(crate) fn push_tmp(&mut self, mut tmp: String) {
-        tmp.clear();
-        self.tmp.push(tmp);
-    }
-
-    pub(crate) fn reclaim_tmp(&mut self, cmd: Vim) {
+    /// Set the last executed Vim cmd.
+    #[inline]
+    pub(crate) fn set_last_exec(&mut self, new: Vim) {
+        let cmd = mem::replace(&mut self.exec_cmd, new);
         match cmd {
             Vim::Change(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::CopyClipboard(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Delete(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Yank(_, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
-                self.push_tmp(s);
+                self.free_tmp(s);
             }
             _ => {}
+        }
+    }
+}
+
+impl VI {
+    /// Move out the current cmd, either set_cmd() or reclaim_cmd() after use.
+    #[inline]
+    pub(crate) fn take_cmd(&mut self) -> String {
+        let tmp_str = self.alloc_tmp();
+        mem::replace(&mut self.cmd_str, tmp_str)
+    }
+
+    /// Set as active cmd, can be edited.
+    #[inline]
+    pub(crate) fn set_cmd(&mut self, cmd: String) {
+        let tmp_str = mem::replace(&mut self.cmd_str, cmd);
+        self.free_tmp(tmp_str);
+    }
+
+    /// Free the cmd String and reuse the buffer.
+    #[inline]
+    pub(crate) fn free_cmd(&mut self, tmp: String) {
+        self.free_tmp(tmp);
+    }
+}
+
+impl VI {
+    /// Get a tmp string.
+    #[inline]
+    pub(crate) fn alloc_tmp(&mut self) -> String {
+        self.tmp.pop().unwrap_or_else(String::new)
+    }
+
+    /// Free a tmp string.
+    #[inline]
+    pub(crate) fn free_tmp(&mut self, mut tmp: String) {
+        if tmp.capacity() > 0 {
+            tmp.clear();
+            self.tmp.push(tmp);
         }
     }
 }
@@ -133,7 +157,7 @@ impl Default for Finds {
             dir: Default::default(),
             till: Default::default(),
             idx: Default::default(),
-            list: Vec::with_capacity(128),
+            list: Vec::with_capacity(8),
             sync: Default::default(),
         }
     }
@@ -180,7 +204,7 @@ impl Default for Matches {
             dir: Default::default(),
             tmp: Default::default(),
             idx: Default::default(),
-            list: Vec::with_capacity(128),
+            list: Vec::with_capacity(8),
             sync: Default::default(),
         }
     }
@@ -253,7 +277,7 @@ pub struct Yank {
 impl Default for Yank {
     fn default() -> Self {
         Self {
-            list: Vec::with_capacity(128),
+            list: Vec::with_capacity(8),
         }
     }
 }
@@ -288,9 +312,9 @@ impl Default for Marks {
             insert: Default::default(),
             visual_anchor: Default::default(),
             visual_lead: Default::default(),
-            change: Vec::with_capacity(128),
+            change: Vec::with_capacity(16),
             change_idx: Default::default(),
-            jump: Vec::with_capacity(128),
+            jump: Vec::with_capacity(32),
             jump_idx: Default::default(),
             sync: Default::default(),
         }
@@ -302,6 +326,7 @@ impl Default for Marks {
 pub enum Vim {
     #[default]
     NoOp,
+    Invalid,
 
     Append(u32),
     AppendLine(u32),
@@ -328,6 +353,23 @@ pub enum Vim {
     VisualSwapDiagonal,
     VisualSwapLead,
     Yank(u32, Motion),
+}
+
+impl Vim {
+    #[inline(always)]
+    pub(crate) fn completed(self) -> ParseResult<Vim> {
+        ParseResult::Break(self, Completeness::Completed)
+    }
+
+    #[inline(always)]
+    pub(crate) fn preliminary(self) -> ParseResult<Vim> {
+        ParseResult::Break(self, Completeness::Preliminary)
+    }
+
+    #[inline(always)]
+    pub(crate) fn completed_with(self, completeness: Completeness) -> ParseResult<Vim> {
+        ParseResult::Break(self, completeness)
+    }
 }
 
 /// Vi scrolling commands.

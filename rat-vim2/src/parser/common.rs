@@ -1,10 +1,11 @@
-use crate::parser::core::{ParseVim, ch_next, parse_continue};
+use crate::parser::core::ch_next;
 use crate::parser::{ParseResult, ctrl};
 use crate::{History, Mark, Motion, TxtObj, VI, Vim, token};
 
 #[inline]
 pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
-    let mut mul = vi.pop_tmp();
+    let mut mul = vi.alloc_tmp();
+
     loop {
         let Some((tok, rest)) = ch_next(cmd) else {
             break;
@@ -19,7 +20,7 @@ pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32
 
     let mul_u32 = mul.parse::<u32>().ok();
 
-    vi.push_tmp(mul);
+    vi.free_tmp(mul);
 
     (mul_u32, cmd)
 }
@@ -39,7 +40,7 @@ pub(super) fn parse_object(mul: Option<u32>, mut cmd: &str) -> ParseResult<Vim> 
     match token!(cmd) {
         'a' => parse_exact_object(mul, TxtObj::A, cmd),
         'i' => parse_exact_object(mul, TxtObj::I, cmd),
-        _ => parse_continue(),
+        _ => ParseResult::Continue,
     }
 }
 
@@ -108,7 +109,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, true)).completed(),
             '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, true)).completed(),
             '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, true)).completed(),
-            _ => parse_continue(),
+            _ => Vim::Invalid.completed(),
         },
         '`' => match token!(cmd) {
             tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), false)).completed(),
@@ -118,14 +119,14 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, false)).completed(),
             '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, false)).completed(),
             '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, false)).completed(),
-            _ => parse_continue(),
+            _ => Vim::Invalid.completed(),
         },
         // todo: move
         ctrl::O => Vim::History(mul.unwrap_or(1), History::PrevJump).completed(),
         ctrl::I => Vim::History(mul.unwrap_or(1), History::NextJump).completed(),
 
         '/' => 'f: {
-            let mut buf = vi.pop_tmp();
+            let mut buf = vi.alloc_tmp();
             loop {
                 let tok = token!(break cmd);
                 if tok == '\n' {
@@ -137,7 +138,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             Vim::Move(mul.unwrap_or(1), Motion::SearchForward(buf)).preliminary()
         }
         '?' => 'f: {
-            let mut buf = vi.pop_tmp();
+            let mut buf = vi.alloc_tmp();
             loop {
                 let tok = token!(break cmd);
                 if tok == '\n' {
@@ -148,7 +149,7 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
             }
             Vim::Move(mul.unwrap_or(1), Motion::SearchBack(buf)).preliminary()
         }
-        _ => parse_continue(),
+        _ => ParseResult::Continue,
     }
 }
 
@@ -167,6 +168,6 @@ fn parse_exact_object(mul: Option<u32>, txo: TxtObj, mut cmd: &str) -> ParseResu
             Vim::Move(mul.unwrap_or(1), Motion::Quoted(tok, txo)).completed()
         }
         '>' | '<' => Vim::Move(mul.unwrap_or(1), Motion::Angled(txo)).completed(),
-        _ => parse_continue(),
+        _ => Vim::Invalid.completed(),
     }
 }

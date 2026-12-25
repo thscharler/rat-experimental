@@ -1,28 +1,4 @@
-use crate::Vim;
-use crate::parser::Completeness::{Completed, Preliminary};
-use crate::parser::{Completeness, ParseResult};
-
-pub(super) trait ParseVim
-where
-    Self: Sized,
-{
-    #[inline(always)]
-    fn completed(self) -> ParseResult<Self> {
-        ParseResult::Break(self, Completed)
-    }
-
-    #[inline(always)]
-    fn preliminary(self) -> ParseResult<Self> {
-        ParseResult::Break(self, Preliminary)
-    }
-
-    #[inline(always)]
-    fn completed_with(self, completeness: Completeness) -> ParseResult<Self> {
-        ParseResult::Break(self, completeness)
-    }
-}
-
-impl ParseVim for Vim {}
+use crate::parser::ParseResult;
 
 #[inline(always)]
 pub(super) fn ch_next(text: &str) -> Option<(char, &'_ str)> {
@@ -120,16 +96,6 @@ fn from_utf8(code_units: &[u8]) -> char {
     char::from_u32(code_point).expect("invalid UTF-8 code units")
 }
 
-#[inline(always)]
-pub(super) fn parse_continue<T>() -> ParseResult<T> {
-    ParseResult::Continue
-}
-
-#[inline(always)]
-pub(super) fn parse_incomplete<T>() -> ParseResult<T> {
-    ParseResult::Incomplete
-}
-
 /// Get a token or return as 'incomplete'
 #[macro_export]
 macro_rules! token {
@@ -143,39 +109,15 @@ macro_rules! token {
         }
         tok
     }};
-    (break $cmd:expr, $cmp:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            break;
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
-        }
-        if $cmp != tok {
-            return parse_continue();
-        }
-    }};
     ($cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::parse_incomplete();
+            return ParseResult::Incomplete;
         };
         #[allow(unused_assignments)]
         {
             $cmd = rest;
         }
         tok
-    }};
-    ($cmd:expr, $cmp:expr) => {{
-        let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::parse_incomplete();
-        };
-        #[allow(unused_assignments)]
-        {
-            $cmd = rest;
-        }
-        if $cmp != tok {
-            return parse_continue();
-        }
     }};
 }
 
@@ -187,26 +129,10 @@ macro_rules! peek {
         };
         (tok, rest)
     }};
-    (break $cmd:expr, $cmp:expr) => {{
-        let Some((tok, _rest)) = crate::parser::core::ch_next($cmd) else {
-            break;
-        };
-        if $cmp != tok {
-            return parse_continue();
-        }
-    }};
     ($cmd:expr) => {{
         let Some((tok, rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::parse_incomplete();
+            return ParseResult::Incomplete;
         };
         (tok, rest)
-    }};
-    ($cmd:expr, $cmp:expr) => {{
-        let Some((tok, _rest)) = crate::parser::core::ch_next($cmd) else {
-            return crate::parser::core::parse_incomplete();
-        };
-        if $cmp != tok {
-            return parse_continue();
-        }
     }};
 }

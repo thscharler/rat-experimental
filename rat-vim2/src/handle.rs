@@ -339,30 +339,33 @@ fn parse_and_execute_normal(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
-    let (cmd, complete) = match parse_normal(&cmd_str, vi) {
+
+    match parse_normal(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
-            vi.push_tmp(cmd_str);
-            return Ok(TextOutcome::Changed);
+            vi.free_cmd(cmd_str);
+            Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
-            vi.put_cmd(cmd_str);
-            return Ok(TextOutcome::Changed);
+            vi.set_cmd(cmd_str);
+            Ok(TextOutcome::Changed)
         }
         ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
-            vi.push_tmp(cmd_str);
-            (cmd, Completed)
+            vi.free_cmd(cmd_str);
+            let r = execute_normal(&cmd, Completed, state, vi);
+            vi.set_last_exec(cmd);
+            r
         }
-        ParseResult::Break(cmd, Preliminary) => (cmd, Preliminary),
-    };
-
-    let r = execute_normal(&cmd, complete, state, vi);
-
-    vi.reclaim_tmp(cmd);
-
-    r
+        ParseResult::Break(cmd, Preliminary) => {
+            vi.cmd_state = CommandState::Execute;
+            vi.set_cmd(cmd_str);
+            let r = execute_normal(&cmd, Preliminary, state, vi);
+            vi.set_last_exec(cmd);
+            r
+        }
+    }
 }
 
 fn execute_normal(
@@ -373,10 +376,6 @@ fn execute_normal(
 ) -> Result<TextOutcome, VimError> {
     if is_normal_memo(cmd) {
         vi.repeat_cmd = cmd.clone();
-    }
-    #[cfg(debug_assertions)]
-    {
-        vi.exec_cmd = cmd.clone();
     }
 
     if let Vim::Repeat(mul) = cmd {
@@ -433,7 +432,6 @@ fn execute_preliminary_normal(
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
         }
-
         cmd => unimplemented!("{:?}", cmd),
     };
 
@@ -667,30 +665,33 @@ fn parse_and_execute_visual(
     vi: &mut VI,
 ) -> Result<TextOutcome, VimError> {
     let cmd_str = vi.take_cmd();
-    let (cmd, complete) = match parse_visual(&cmd_str, vi) {
+
+    match parse_visual(&cmd_str, vi) {
         ParseResult::Continue => {
             vi.cmd_state = CommandState::Unknown;
-            vi.push_tmp(cmd_str);
-            return Ok(TextOutcome::Changed);
+            vi.free_cmd(cmd_str);
+            Ok(TextOutcome::Changed)
         }
         ParseResult::Incomplete => {
             vi.cmd_state = CommandState::Incomplete;
-            vi.put_cmd(cmd_str);
-            return Ok(TextOutcome::Changed);
+            vi.set_cmd(cmd_str);
+            Ok(TextOutcome::Changed)
         }
-        ParseResult::Break(vim, Completed) => {
+        ParseResult::Break(cmd, Completed) => {
             vi.cmd_state = CommandState::Execute;
-            vi.push_tmp(cmd_str);
-            (vim, Completed)
+            vi.free_cmd(cmd_str);
+            let r = execute_visual(&cmd, Completed, state, vi);
+            vi.set_last_exec(cmd);
+            r
         }
-        ParseResult::Break(vim, Preliminary) => (vim, Preliminary),
-    };
-
-    let r = execute_visual(&cmd, complete, state, vi);
-
-    vi.reclaim_tmp(cmd);
-
-    r
+        ParseResult::Break(cmd, Preliminary) => {
+            vi.cmd_state = CommandState::Execute;
+            vi.set_cmd(cmd_str);
+            let r = execute_visual(&cmd, Preliminary, state, vi);
+            vi.set_last_exec(cmd);
+            r
+        }
+    }
 }
 
 fn execute_visual(
@@ -701,10 +702,6 @@ fn execute_visual(
 ) -> Result<TextOutcome, VimError> {
     if is_visual_memo(cmd) {
         vi.repeat_cmd = cmd.clone();
-    }
-    #[cfg(debug_assertions)]
-    {
-        vi.exec_cmd = cmd.clone();
     }
 
     if complete == Completed {
@@ -800,6 +797,7 @@ fn is_visual_memo(vim: &Vim) -> bool {
 fn is_normal_memo(vim: &Vim) -> bool {
     match vim {
         Vim::NoOp => false,
+        Vim::Invalid => false,
         Vim::Append(..) => true,
         Vim::AppendLine(..) => true,
         Vim::Change(..) => true,

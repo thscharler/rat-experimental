@@ -1,3 +1,5 @@
+use crate::Vim;
+
 mod common;
 mod core;
 mod normal;
@@ -21,12 +23,9 @@ pub enum ParseResult<T> {
     Break(T, Completeness),
 }
 
-impl<T> ParseResult<T>
-where
-    T: PartialEq,
-{
+impl ParseResult<Vim> {
     #[inline(always)]
-    pub(crate) fn or_else(self, other_fn: impl FnOnce() -> ParseResult<T>) -> ParseResult<T> {
+    pub(crate) fn or_else(self, other_fn: impl FnOnce() -> ParseResult<Vim>) -> ParseResult<Vim> {
         if self == ParseResult::Continue {
             other_fn()
         } else {

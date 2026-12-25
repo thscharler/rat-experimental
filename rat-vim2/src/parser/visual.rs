@@ -1,15 +1,12 @@
 use crate::parser::ParseResult;
 use crate::parser::common::{parse_motion_or_textobject, parse_multiplier};
-use crate::parser::core::{ParseVim, ch_next, parse_continue, parse_incomplete};
-use crate::{Motion, VI, Vim, token};
+use crate::{Motion, VI, Vim, peek, token};
 
 #[inline]
 pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
-    let Some((tok, _)) = ch_next(cmd) else {
-        return parse_incomplete();
-    };
-    if tok == '0' {
-        return Vim::Move(1, Motion::StartOfLine).completed();
+    match peek!(cmd) {
+        ('0', _) => return Vim::Move(1, Motion::StartOfLine).completed(),
+        _ => {}
     }
 
     let (mul, rest) = parse_multiplier(cmd, vi);
@@ -19,8 +16,8 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         ParseResult::Break(Vim::Move(mul, motion), c) => {
             return Vim::Move(mul, motion).completed_with(c);
         }
-        ParseResult::Break(..) => return parse_continue(),
-        ParseResult::Incomplete => return parse_incomplete(),
+        ParseResult::Break(..) => return Vim::Invalid.completed(),
+        ParseResult::Incomplete => return ParseResult::Incomplete,
         ParseResult::Continue => {}
     }
 
@@ -31,10 +28,14 @@ pub fn parse_visual(mut cmd: &str, vi: &mut VI) -> ParseResult<Vim> {
         'c' => Vim::Change(1, Motion::Visual).completed(),
         'y' => Vim::Yank(1, Motion::Visual).completed(),
         '"' => {
-            token!(cmd, '*');
-            token!(cmd, 'y');
-            parse_continue()
+            if token!(cmd) != '*' {
+                return Vim::Invalid.completed();
+            }
+            if token!(cmd) != 'y' {
+                return Vim::Invalid.completed();
+            }
+            Vim::CopyClipboard(1, Motion::Visual).completed()
         }
-        _ => parse_continue(),
+        _ => ParseResult::Continue,
     }
 }
