@@ -18,6 +18,7 @@
 //!
 //! ```
 
+use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
 
 pub mod error;
@@ -65,6 +66,9 @@ pub struct VI {
     /// page-len for ctrl-d/u
     pub page: (u32, u32),
 
+    /// Position for a screen cursor to show editing/cmd input.
+    pub scr_cursor: Option<(u16, u16)>,
+
     /// Vec of temp strings.
     pub tmp: Vec<String>,
 }
@@ -84,8 +88,15 @@ impl Default for VI {
             visual: Default::default(),
             yank: Default::default(),
             page: Default::default(),
+            scr_cursor: Default::default(),
             tmp: vec![String::with_capacity(32); 4],
         }
+    }
+}
+
+impl HasScreenCursor for VI {
+    fn screen_cursor(&self) -> Option<(u16, u16)> {
+        self.scr_cursor
     }
 }
 
