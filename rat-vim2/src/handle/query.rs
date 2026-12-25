@@ -1266,11 +1266,15 @@ pub fn q_search(
     tmp: bool,
     state: &mut TextAreaState,
 ) -> Result<(), VimError> {
-    if matches
-        .term
-        .as_ref()
-        .map(|v| v.as_str() != term)
-        .unwrap_or(true)
+    if term.is_empty() {
+        matches.term = Some(term.to_string());
+        matches.dir = dir;
+        matches.tmp = tmp;
+        matches.idx = None;
+        matches.list.clear();
+        matches.sync = SyncRanges::ToTextArea;
+    } else if let Some(v) = &matches.term
+        && v.as_str() != term
     {
         matches.term = Some(term.to_string());
         matches.dir = dir;
