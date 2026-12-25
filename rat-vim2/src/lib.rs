@@ -1,3 +1,23 @@
+//!
+//! This implements VIM style editing for a
+//! [rat_widget::textarea::TextAreaState][rat_widget::textarea::TextAreaState].
+//!
+//! It needs some extra state stored in a `VI` struct.
+//!
+//! ```
+//! # use rat_vim2::VI;
+//! # use rat_widget::textarea::TextAreaState;
+//! # use rat_widget::event::HandleEvent;
+//!
+//! # let event = ratatui_crossterm::crossterm::event::Event::FocusGained;
+//!
+//! let mut state = TextAreaState::default();
+//! let mut vi = VI::default();
+//!
+//! state.handle(event, &mut VI)?;
+//!
+//! ```
+
 use std::mem;
 use std::ops::Range;
 
@@ -17,6 +37,7 @@ pub const STYLE_FIND: usize = 0x1_0000_0200;
 /// Display style for visual selection
 pub const STYLE_VISUAL: usize = STYLE_SELECT;
 
+/// State for the VI editing mode.
 #[derive(Debug)]
 pub struct VI {
     /// VI  mode
@@ -32,7 +53,7 @@ pub struct VI {
 
     /// Last repeatable command.
     pub repeat_cmd: Vim,
-    /// Text inserted with the last cmd.
+    /// Text inserted with the last insert.
     pub repeat_insert_text: String,
 
     /// f and t matches
@@ -46,7 +67,7 @@ pub struct VI {
     /// yank data
     pub yank: Yank,
 
-    /// pagelen for ctrl-d/u
+    /// page-len for ctrl-d/u
     pub page: (u32, u32),
 
     /// Vec of temp strings.
@@ -129,7 +150,7 @@ impl VI {
     }
 }
 
-/// Results of f or t
+/// Data for `f` and `t`.
 #[derive(Debug)]
 pub struct Finds {
     /// Search term.
@@ -163,11 +184,7 @@ impl Default for Finds {
 }
 
 impl Finds {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.sync = SyncRanges::ToTextArea;
         self.term = Default::default();
         self.row = Default::default();
@@ -210,11 +227,7 @@ impl Default for Matches {
 }
 
 impl Matches {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.sync = SyncRanges::ToTextArea;
         self.term = Default::default();
         self.dir = Default::default();
@@ -252,11 +265,7 @@ impl Default for Visual {
 }
 
 impl Visual {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn clear(&mut self) {
+    pub(crate) fn clear(&mut self) {
         self.sync = SyncRanges::ToTextArea;
         self.block = Default::default();
         self.anchor = Default::default();
@@ -268,7 +277,8 @@ impl Visual {
 /// Yank data.
 ///
 /// The Vec's only contain more than one string
-/// if the origin was a visual block.
+/// if the origin was a visual block. The strings can include
+/// line-breaks.
 #[derive(Debug, Default)]
 pub struct Yank {
     pub file: String,
@@ -316,6 +326,8 @@ impl Default for Marks {
 }
 
 /// Vi command.
+///
+/// * The u32 is a multiplier for the command.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub enum Vim {
     #[default]
@@ -327,7 +339,7 @@ pub enum Vim {
     Change(u32, Motion),
     Char(char),
     Dedent(u32),
-    Delete(u32, Motion), // todo: register usage
+    Delete(u32, Motion),
     History(u32, History),
     Indent(u32),
     Insert(u32),
@@ -395,7 +407,7 @@ pub enum Motion {
     ToLine,
     ToLinePercent,
     ToMatchingBrace,
-    ToMark(Mark, bool),
+    ToMark(Mark, MarkOpt),
 
     StartOfFile,
     EndOfFile,
@@ -444,6 +456,13 @@ pub enum Motion {
     Brace(TxtObj),
     Quoted(char, TxtObj),
     Visual,
+}
+
+/// Mark qualifier
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkOpt {
+    Line,
+    Position,
 }
 
 /// Text object modifier

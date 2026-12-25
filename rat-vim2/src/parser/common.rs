@@ -1,6 +1,6 @@
 use crate::parser::core::ch_next;
 use crate::parser::{ParseResult, ctrl};
-use crate::{History, Mark, Motion, TxtObj, VI, Vim, token};
+use crate::{History, Mark, MarkOpt, Motion, TxtObj, VI, Vim, token};
 
 #[inline]
 pub(super) fn parse_multiplier<'a>(mut cmd: &'a str, vi: &mut VI) -> (Option<u32>, &'a str) {
@@ -102,23 +102,27 @@ pub(super) fn parse_motion(mul: Option<u32>, mut cmd: &str, vi: &mut VI) -> Pars
         'N' => Vim::Move(mul.unwrap_or(1), Motion::SearchRepeatPrev).completed(),
 
         '\'' => match token!(cmd) {
-            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), true)).completed(),
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, true)).completed(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, true)).completed(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, true)).completed(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, true)).completed(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, true)).completed(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, true)).completed(),
+            tok @ 'a'..='z' => {
+                Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Position)).completed()
+            }
+            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Position)).completed(),
+            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Position)).completed(),
+            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Position)).completed(),
+            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Position)).completed(),
+            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Position)).completed(),
+            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Position)).completed(),
             _ => Vim::Invalid.completed(),
         },
         '`' => match token!(cmd) {
-            tok @ 'a'..='z' => Vim::Move(1, Motion::ToMark(Mark::Char(tok), false)).completed(),
-            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, false)).completed(),
-            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, false)).completed(),
-            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, false)).completed(),
-            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, false)).completed(),
-            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, false)).completed(),
-            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, false)).completed(),
+            tok @ 'a'..='z' => {
+                Vim::Move(1, Motion::ToMark(Mark::Char(tok), MarkOpt::Line)).completed()
+            }
+            '\'' | '`' => Vim::Move(1, Motion::ToMark(Mark::Jump, MarkOpt::Line)).completed(),
+            '[' => Vim::Move(1, Motion::ToMark(Mark::ChangeStart, MarkOpt::Line)).completed(),
+            ']' => Vim::Move(1, Motion::ToMark(Mark::ChangeEnd, MarkOpt::Line)).completed(),
+            '<' => Vim::Move(1, Motion::ToMark(Mark::VisualAnchor, MarkOpt::Line)).completed(),
+            '>' => Vim::Move(1, Motion::ToMark(Mark::VisualLead, MarkOpt::Line)).completed(),
+            '^' => Vim::Move(1, Motion::ToMark(Mark::Insert, MarkOpt::Line)).completed(),
             _ => Vim::Invalid.completed(),
         },
         // todo: move

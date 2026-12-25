@@ -1,6 +1,7 @@
 use std::error::Error;
 use std::fmt::{Display, Formatter};
 
+/// Errors.
 #[derive(Debug)]
 pub enum VimError {
     SearchPattern,

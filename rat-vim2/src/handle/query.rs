@@ -1,8 +1,8 @@
 use crate::error::VimError;
 use crate::parser::ctrl;
 use crate::{
-    Direction, Finds, Mark, Matches, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges, TxtObj,
-    VI,
+    Direction, Finds, Mark, MarkOpt, Matches, STYLE_FIND, STYLE_MATCHES, STYLE_VISUAL, SyncRanges,
+    TxtObj, VI,
 };
 use crate::{TextPosition, upos_type};
 use rat_widget::text::{Cursor, Grapheme, TextRange};
@@ -275,7 +275,7 @@ pub fn q_set_mark(mark: Mark, pos: TextPosition, vi: &mut VI) {
 #[inline]
 pub fn q_mark(
     mark: Mark,
-    mut line: bool,
+    mut opt: MarkOpt,
     state: &TextAreaState,
     vi: &mut VI,
 ) -> Option<TextPosition> {
@@ -288,29 +288,29 @@ pub fn q_mark(
             }
         }
         Mark::Insert => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.insert
         }
         Mark::VisualAnchor => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.visual_anchor
         }
         Mark::VisualLead => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.visual_lead
         }
         Mark::ChangeStart => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.change_idx = vi.marks.change.len();
             vi.marks.change.last().cloned().map(|(v, _)| v)
         }
         Mark::ChangeEnd => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.change_idx = vi.marks.change.len();
             vi.marks.change.last().cloned().map(|(_, v)| v)
         }
         Mark::Jump => {
-            line = false;
+            opt = MarkOpt::Position;
             vi.marks.jump_idx = vi.marks.jump.len();
             vi.marks.jump.last().cloned()
         }
@@ -319,7 +319,7 @@ pub fn q_mark(
     let Some(mark_pos) = mark_pos else {
         return None;
     };
-    if line {
+    if opt == MarkOpt::Line {
         let mut it = state.line_graphemes(mark_pos.y);
         loop {
             let Some(c) = it.next() else {

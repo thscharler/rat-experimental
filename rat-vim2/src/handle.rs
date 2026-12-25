@@ -29,6 +29,11 @@ mod search_op;
 mod styles;
 mod visual_op;
 
+/// Event-Handler for VI style editing with a TextArea.
+///
+/// This takes a `&mut VI` for all the extra state that is needed.
+/// Otherwise, it acts as a regular event-handler.
+///
 impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaState {
     fn handle(&mut self, event: &Event, vi: &mut VI) -> Result<TextOutcome, VimError> {
         if self.focus.gained() && matches!(event, ct_event!(keycode press Tab)) {
@@ -47,6 +52,7 @@ impl HandleEvent<Event, &mut VI, Result<TextOutcome, VimError>> for TextAreaStat
     }
 }
 
+/// Handle events for normal mode.
 fn handle_normal(
     state: &mut TextAreaState,
     event: &Event,
@@ -117,6 +123,7 @@ fn handle_normal(
     Ok(TextOutcome::Continue)
 }
 
+/// Handle events for insert mode.
 fn handle_insert(
     state: &mut TextAreaState,
     event: &Event,
@@ -185,6 +192,7 @@ fn handle_insert(
     Ok(TextOutcome::Continue)
 }
 
+/// Handle events for visual mode.
 fn handle_visual(
     state: &mut TextAreaState,
     event: &Event,
@@ -254,6 +262,8 @@ fn handle_visual(
     Ok(TextOutcome::Continue)
 }
 
+/// Mouse handling.
+/// A bit minimalistic. todo.
 fn handle_mouse(state: &mut TextAreaState, event: &Event) -> TextOutcome {
     if state.is_obscured() {
         return TextOutcome::Continue;
@@ -334,6 +344,7 @@ fn handle_mouse(state: &mut TextAreaState, event: &Event) -> TextOutcome {
     max(r, s)
 }
 
+/// Parse and execute a normal command.
 fn parse_and_execute_normal(
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -368,6 +379,7 @@ fn parse_and_execute_normal(
     }
 }
 
+/// Execute a normal command.
 fn execute_normal(
     cmd: &Vim,
     complete: Completeness,
@@ -406,6 +418,7 @@ fn execute_normal(
     }
 }
 
+/// Some commands can be executed before being finished to produce some preview.
 fn execute_preliminary_normal(
     vim: &Vim,
     state: &mut TextAreaState,
@@ -438,6 +451,7 @@ fn execute_preliminary_normal(
     Ok(r)
 }
 
+/// Repeat the last normal command.
 fn execute_repeat_normal(
     cmd: &Vim,
     state: &mut TextAreaState,
@@ -477,7 +491,7 @@ fn execute_repeat_normal(
             TextOutcome::TextChanged
         }
         Vim::Paste(mul, register, cursor, opt) => {
-            paste_text(*mul, *register, *cursor, *opt, state, vi);
+            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
             TextOutcome::Changed
         }
         Vim::PrependLine(mul) => {
@@ -488,7 +502,7 @@ fn execute_repeat_normal(
             replace_text(*mul, *c, state, vi)?;
             TextOutcome::TextChanged
         }
-        cmd => unimplemented!("{:?}", cmd),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
@@ -496,6 +510,7 @@ fn execute_repeat_normal(
     Ok(r)
 }
 
+/// Execute a command in Normal mode.
 fn execute_plain_normal(
     cmd: &Vim,
     state: &mut TextAreaState,
@@ -613,7 +628,7 @@ fn execute_plain_normal(
             yank_text(*mul, *register, m, state, vi)?;
             TextOutcome::Changed
         }
-        cmd => unimplemented!("{:?}", cmd),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
@@ -621,6 +636,11 @@ fn execute_plain_normal(
     Ok(r)
 }
 
+/// Execute a text insert.
+///
+/// Move commands can be executed during insert too.
+/// This is for mapping cursor keys etc.
+/// Each move like this stops and restarts the insert.
 fn execute_insert(
     cmd: &Vim,
     state: &mut TextAreaState,
@@ -632,7 +652,7 @@ fn execute_insert(
             TextOutcome::TextChanged
         }
         Vim::Move(mul, m) => {
-            end_insert(state, vi);
+            end_insert(state, vi)?;
             move_cursor(*mul, m, state, vi)?;
             begin_insert(state, vi);
             TextOutcome::Changed
@@ -646,6 +666,7 @@ fn execute_insert(
     Ok(r)
 }
 
+/// Parse a visual command and execute when done.
 fn parse_and_execute_visual(
     state: &mut TextAreaState,
     vi: &mut VI,
@@ -680,6 +701,7 @@ fn parse_and_execute_visual(
     }
 }
 
+/// Execute visual command.
 fn execute_visual(
     cmd: &Vim,
     complete: Completeness,
@@ -697,6 +719,7 @@ fn execute_visual(
     }
 }
 
+/// Execute visual commands.
 fn execute_plain_visual(
     vim: &Vim,
     state: &mut TextAreaState,
@@ -728,7 +751,7 @@ fn execute_plain_visual(
             visual_yank(*register, state, vi);
             TextOutcome::Changed
         }
-        r => unimplemented!("{:?}", r),
+        r => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
@@ -736,6 +759,7 @@ fn execute_plain_visual(
     Ok(r)
 }
 
+/// Some things can be executed before input of the command is finished.
 fn execute_preliminary_visual(
     vim: &Vim,
     state: &mut TextAreaState,
@@ -759,7 +783,7 @@ fn execute_preliminary_visual(
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
         }
-        r => unimplemented!("{:?}", r),
+        _ => return Err(VimError::InvalidCommand),
     };
 
     sync_styles(state, vi);
@@ -767,6 +791,7 @@ fn execute_preliminary_visual(
     Ok(r)
 }
 
+/// Remember the visual command for repeat?
 fn is_visual_memo(vim: &Vim) -> bool {
     match vim {
         Vim::Change(_, Motion::Visual) => true,
@@ -774,6 +799,7 @@ fn is_visual_memo(vim: &Vim) -> bool {
     }
 }
 
+/// Remember the command for repeat?
 fn is_normal_memo(vim: &Vim) -> bool {
     match vim {
         Vim::NoOp => false,
