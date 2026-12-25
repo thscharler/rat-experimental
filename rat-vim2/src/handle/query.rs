@@ -930,7 +930,7 @@ pub fn q_find_back(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.start);
+        let pos = state.byte_pos(vi.finds.list[i].0.end);
         Some(pos)
     } else {
         None
@@ -968,7 +968,7 @@ pub fn q_till_back(
     q_find_idx(&mut vi.finds, mul, Direction::Forward, state);
 
     if let Some(i) = vi.finds.idx {
-        let pos = state.byte_pos(vi.finds.list[i].0.end);
+        let pos = state.byte_pos(vi.finds.list[i].0.start);
         Some(pos)
     } else {
         None
@@ -993,13 +993,13 @@ pub fn q_find_repeat_fwd(mul: u32, state: &mut TextAreaState, vi: &mut VI) -> Op
     if let Some(idx) = vi.finds.idx {
         let pos = if vi.finds.till {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                state.byte_pos(vi.finds.list[idx].0.start)
             } else {
                 state.byte_pos(vi.finds.list[idx].0.start)
             }
         } else {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                state.byte_pos(vi.finds.list[idx].0.end)
             } else {
                 state.byte_pos(vi.finds.list[idx].0.end)
             }
@@ -1032,13 +1032,13 @@ pub fn q_find_repeat_back(
     if let Some(idx) = vi.finds.idx {
         let pos = if vi.finds.till {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.end)
+                state.byte_pos(vi.finds.list[idx].0.start)
             } else {
                 state.byte_pos(vi.finds.list[idx].0.start)
             }
         } else {
             if dir == Direction::Backward {
-                state.byte_pos(vi.finds.list[idx].0.start)
+                state.byte_pos(vi.finds.list[idx].0.end)
             } else {
                 state.byte_pos(vi.finds.list[idx].0.end)
             }
@@ -1052,13 +1052,13 @@ pub fn q_find_repeat_back(
 /// Changes the current find index forward.
 #[inline]
 pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &mut TextAreaState) {
-    let mut c = state.byte_at(state.cursor()).start;
+    let cursor_start = state.byte_at(state.cursor()).start;
 
     let dir = finds.dir.mul(dir);
     let mul = (mul as usize).saturating_sub(1);
 
     if dir == Direction::Forward {
-        finds.idx = finds.list.iter().position(|(v, _)| v.start > c);
+        finds.idx = finds.list.iter().position(|(v, _)| v.start > cursor_start);
 
         finds.idx = if let Some(idx) = finds.idx {
             if idx + mul < finds.list.len() {
@@ -1067,28 +1067,24 @@ pub fn q_find_idx(finds: &mut Finds, mul: u32, dir: Direction, state: &mut TextA
                 Some(finds.list.len() - 1)
             }
         } else {
-            None
-        }
-    } else {
-        // Till backwards might need to correct the cursor.
-        if finds.till {
-            if let Some(i) = finds.idx {
-                let r = finds.list[i].0.clone();
-                if c == r.end {
-                    c = r.start;
-                }
+            if !finds.list.is_empty() {
+                Some(finds.list.len() - 1)
+            } else {
+                None
             }
         }
-
+    } else {
         finds.idx = finds
             .list
             .iter()
             .enumerate()
-            .filter_map(|(i, (v, _))| if v.end < c { Some(i) } else { None })
+            .filter_map(|(i, (v, _))| if v.end < cursor_start { Some(i) } else { None })
             .last();
 
         finds.idx = if let Some(idx) = finds.idx {
             Some(idx.saturating_sub(mul))
+        } else if !finds.list.is_empty() {
+            Some(0)
         } else {
             None
         }
