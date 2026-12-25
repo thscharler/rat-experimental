@@ -11,10 +11,11 @@ use rat_vim2::{STYLE_FIND, STYLE_MATCHES, VI};
 use rat_widget::event::{HandleEvent, Outcome, Regular, ct_event, event_flow};
 use rat_widget::focus::FocusBuilder;
 use rat_widget::line_number::{LineNumberState, LineNumbers};
-use rat_widget::list::{List, ListState};
+use rat_widget::list::{List, ListState, ListStyle};
 use rat_widget::scrolled::{Scroll, ScrollbarPolicy};
 use rat_widget::text::{HasScreenCursor, TextPosition, upos_type};
 use rat_widget::textarea::{TextArea, TextAreaState, TextWrap};
+use rat_widget::util::revert_style;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::{Constraint, Layout, Rect};
 use ratatui_core::style::Style;
@@ -135,34 +136,24 @@ fn render(
     status_area.y = l_vert[2].y;
     status_area.height = l_vert[2].height;
 
+    let normal_style = ctx
+        .theme
+        .p
+        .high_contrast(ctx.theme.p.color(Colors::LimeGreen, 1));
+    let insert_style = ctx
+        .theme
+        .p
+        .high_contrast(ctx.theme.p.color(Colors::Orange, 2));
+    let visual_style = ctx
+        .theme
+        .p
+        .high_contrast(ctx.theme.p.color(Colors::Yellow, 2));
+
     VIStatus::new()
         .style(ctx.theme.style(Style::STATUS_BASE))
-        .name("≡vi-core≡")
-        .name_style(
-            ctx.theme
-                .p
-                .high_contrast(ctx.theme.p.color(Colors::Blue, 1)),
-        )
-        .normal_style(
-            ctx.theme
-                .p
-                .high_contrast(ctx.theme.p.color(Colors::LimeGreen, 1)),
-        )
-        .insert_style(
-            ctx.theme
-                .p
-                .high_contrast(ctx.theme.p.color(Colors::Orange, 2)),
-        )
-        .visual_style(
-            ctx.theme
-                .p
-                .high_contrast(ctx.theme.p.color(Colors::Yellow, 2)),
-        )
-        .pos_style(
-            ctx.theme
-                .p
-                .high_contrast(ctx.theme.p.color(Colors::Gray, 2)),
-        )
+        .normal_style(normal_style)
+        .insert_style(insert_style)
+        .visual_style(visual_style)
         .render(
             status_area,
             buf,
@@ -182,6 +173,9 @@ fn render(
             .relative(state.relative_line_nr)
             .render(l_line, buf, &mut state.line_numbers);
     }
+
+    let mut list_style: ListStyle = ctx.theme.style(WidgetStyle::LIST);
+    list_style.style = revert_style(list_style.style);
 
     List::new([
         format!("mode     {:?}", state.textarea_vim.mode),
@@ -225,7 +219,7 @@ fn render(
     .varying_heights(true)
     .block(Block::new().padding(Padding::new(1, 0, 0, 0)))
     .scroll(Scroll::new())
-    .styles(ctx.theme.style(WidgetStyle::LIST))
+    .styles(list_style)
     .render(l_hori[3], buf, &mut state.list);
 
     fill_buf_area(
@@ -244,7 +238,10 @@ fn render(
     .render(l_vert[0], buf);
 
     let screen_cursor = if !state.help {
-        state.textarea.screen_cursor()
+        state
+            .textarea_vim
+            .screen_cursor()
+            .or(state.textarea.screen_cursor())
     } else {
         None
     };
