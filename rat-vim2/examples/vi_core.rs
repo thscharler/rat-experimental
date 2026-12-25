@@ -184,35 +184,85 @@ fn render(
         format!("mode     {:?}", state.textarea_vim.mode),
         format!("cmd      {:?}", state.textarea_vim.cmd_str),
         format!("cmd.stt  {:?}", state.textarea_vim.cmd_state),
-        format!("exec     {:?}", state.textarea_vim.exec_cmd),
-        format!("rpt      {:?}", state.textarea_vim.repeat_cmd),
+        format!("exec     {:#?}", state.textarea_vim.exec_cmd),
+        format!("rpt      {:#?}", state.textarea_vim.repeat_cmd),
         format!("rpt.tx   {:?}", state.textarea_vim.repeat_insert_text),
         format!("fnd.term {:#?}", state.textarea_vim.finds.term),
         format!("fnd.row  {:#?}", state.textarea_vim.finds.row),
         format!("fnd.dir  {:#?}", state.textarea_vim.finds.dir),
         format!("fnd.till {:#?}", state.textarea_vim.finds.till),
         format!("fnd.ix   {:#?}", state.textarea_vim.finds.idx),
-        format!("fnd.ls   {:#?}", state.textarea_vim.finds.list),
+        format!(
+            "fnd.ls   {:#?}",
+            state
+                .textarea_vim
+                .finds
+                .list
+                .iter()
+                .map(|v| v.0.clone())
+                .take(10)
+                .collect::<Vec<_>>()
+        ),
         format!("fnd.sync {:#?}", state.textarea_vim.finds.sync),
         format!(".*.term  {:#?}", state.textarea_vim.matches.term),
         format!(".*.dir   {:#?}", state.textarea_vim.matches.dir),
         format!(".*.tmp   {:#?}", state.textarea_vim.matches.tmp),
         format!(".*.ix    {:#?}", state.textarea_vim.matches.idx),
-        format!(".*.ls    {:#?}", state.textarea_vim.matches.list),
+        format!(
+            ".*.ls    {:#?}",
+            state
+                .textarea_vim
+                .matches
+                .list
+                .iter()
+                .map(|v| v.0.clone())
+                .take(10)
+                .collect::<Vec<_>>()
+        ),
         format!(".*.sync  {:#?}", state.textarea_vim.matches.sync),
         format!("mk.marks {:#?}", state.textarea_vim.marks.list),
         format!("mk.ins   {:#?}", state.textarea_vim.marks.insert),
         format!("mk.anch  {:#?}", state.textarea_vim.marks.visual_anchor),
         format!("mk.lead  {:#?}", state.textarea_vim.marks.visual_lead),
-        format!("mk.chg   {:#?}", state.textarea_vim.marks.change),
+        format!(
+            "mk.chg   {:#?}",
+            state
+                .textarea_vim
+                .marks
+                .change
+                .iter()
+                .rev()
+                .take(10)
+                .collect::<Vec<_>>()
+        ),
         format!("mk.c_ix  {:#?}", state.textarea_vim.marks.change_idx),
-        format!("mk.jmp   {:#?}", state.textarea_vim.marks.jump),
+        format!(
+            "mk.jmp   {:#?}",
+            state
+                .textarea_vim
+                .marks
+                .jump
+                .iter()
+                .rev()
+                .take(10)
+                .collect::<Vec<_>>()
+        ),
         format!("mk.j_ix  {:#?}", state.textarea_vim.marks.jump_idx),
         format!("mk.sync  {:#?}", state.textarea_vim.marks.sync),
         format!("vi.blk   {:#?}", state.textarea_vim.visual.block),
         format!("vi.anch  {:#?}", state.textarea_vim.visual.anchor),
         format!("vi.lead  {:#?}", state.textarea_vim.visual.lead),
-        format!("vi.ls    {:#?}", state.textarea_vim.visual.list),
+        format!(
+            "vi.ls    {:#?}",
+            state
+                .textarea_vim
+                .visual
+                .list
+                .iter()
+                .map(|v| v.0.clone())
+                .take(10)
+                .collect::<Vec<_>>()
+        ),
         format!("vi.sync  {:#?}", state.textarea_vim.visual.sync),
         format!("ynk.file {:#?}", state.textarea_vim.yank.file),
         format!("ynk.name {:#?}", state.textarea_vim.yank.named),

@@ -88,7 +88,10 @@ impl<'a> StatefulWidget for VIStatus<'a> {
         } else {
             status = status.end(Span::from(&vim.cmd_str).style(self.style))
         }
-        if !vim.finds.list.is_empty() {
+        if vim.cmd_str == "/" {
+            status = status.end(Span::from(" | ").style(self.style));
+            status = status.end(Span::from("-/-".to_string()));
+        } else if !vim.finds.list.is_empty() {
             let idx = vim.finds.idx.unwrap_or(0) + 1;
             status = status.end(Span::from(" | ").style(self.style));
             status = status
