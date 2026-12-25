@@ -9,8 +9,9 @@ use rat_widget::textarea::TextAreaState;
 use ratatui_core::buffer::Buffer;
 use ratatui_core::layout::Rect;
 use ratatui_core::style::{Color, Style};
-use ratatui_core::text::{Line, Span};
+use ratatui_core::text::Span;
 use ratatui_core::widgets::{StatefulWidget, Widget};
+use std::marker::PhantomData;
 use std::mem;
 
 ///
@@ -19,27 +20,22 @@ use std::mem;
 #[derive(Debug, Default)]
 pub struct VIStatus<'a> {
     style: Style,
-    name: &'a str,
-    name_style: Style,
     normal_style: Style,
     insert_style: Style,
     visual_style: Style,
-    msg: String,
     pos_style: Style,
+    _phantom: PhantomData<&'a ()>,
 }
 
 impl<'a> VIStatus<'a> {
-    #[allow(clippy::new_without_default)]
     pub fn new() -> Self {
         Self {
             style: Default::default(),
-            name: "",
-            name_style: Default::default(),
             normal_style: Default::default(),
             insert_style: Default::default(),
             visual_style: Default::default(),
-            msg: Default::default(),
             pos_style: Default::default(),
+            _phantom: Default::default(),
         }
     }
 
@@ -80,22 +76,7 @@ impl<'a> StatefulWidget for VIStatus<'a> {
     fn render(self, area: Rect, buf: &mut Buffer, state: &mut Self::State) {
         let (state, vim) = state;
 
-        let mode_style = match vim.mode {
-            Mode::Normal => self.normal_style,
-            Mode::Insert => self.insert_style,
-            Mode::Visual => self.visual_style,
-        };
-
-        let mut status = StatusLineStacked::new()
-            .start(Span::from(self.name).style(self.name_style))
-            .start(
-                Span::from(SLANT_TL_BR).style(
-                    Style::new()
-                        .fg(self.name_style.bg.unwrap_or(Color::Reset))
-                        .bg(mode_style.bg.unwrap_or(Color::Reset)),
-                ),
-            );
-
+        let mut status = StatusLineStacked::new();
         match vim.mode {
             Mode::Normal => {
                 status = status
@@ -132,15 +113,17 @@ impl<'a> StatefulWidget for VIStatus<'a> {
             }
         }
 
-        status = status.start(Span::from(&vim.cmd_str).style(self.style));
-
-        status = status.center(Line::from(self.msg).style(self.style));
+        if vim.cmd_str.starts_with(":") {
+            status = status.start(Span::from(&vim.cmd_str).style(self.style));
+        } else {
+            status = status.end(Span::from(&vim.cmd_str).style(self.style));
+        }
 
         if !vim.finds.list.is_empty() {
             let idx = vim.finds.idx.unwrap_or(0) + 1;
             status = status.end(Span::from("|").style(self.style));
             status = status
-                .end(Span::from(format!("🖛 {}/{}", idx, vim.finds.list.len())).style(self.style));
+                .end(Span::from(format!("{}/{}", idx, vim.finds.list.len())).style(self.style));
         }
         if !vim.matches.list.is_empty() {
             let idx = vim.matches.idx.unwrap_or(0) + 1;
@@ -159,6 +142,20 @@ impl<'a> StatefulWidget for VIStatus<'a> {
             Span::from(format!(" {}:{} ", state.cursor().x, state.cursor().y))
                 .style(self.pos_style),
         );
+
+        // if vim.cmd_str.starts_with(":") {
+        //     let cmd_area = status.layout(area)[1];
+        //     vim.scr_cursor = Some((cmd_area.right(), cmd_area.y));
+        // } else {
+        //     vim.scr_cursor = None;
+        // }
+        if !vim.cmd_str.is_empty() {
+            let cmd_area = status.layout(area)[1];
+            vim.scr_cursor = Some((cmd_area.right(), cmd_area.y));
+        } else {
+            vim.scr_cursor = None;
+        }
+
         status.render(area, buf);
     }
 }
