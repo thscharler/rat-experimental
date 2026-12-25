@@ -80,10 +80,9 @@ impl VI {
         let cmd = mem::replace(&mut self.exec_cmd, new);
         match cmd {
             Vim::Change(_, Motion::SearchForward(s) | Motion::SearchBack(s))
-            | Vim::CopyClipboard(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Delete(_, Motion::SearchForward(s) | Motion::SearchBack(s))
             | Vim::Move(_, Motion::SearchForward(s) | Motion::SearchBack(s))
-            | Vim::Yank(_, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
+            | Vim::Yank(_, _, Motion::SearchForward(s) | Motion::SearchBack(s)) => {
                 self.free_tmp(s);
             }
             _ => {}
@@ -266,20 +265,15 @@ impl Visual {
     }
 }
 
-/// Yank data
-#[derive(Debug)]
+/// Yank data.
+///
+/// The Vec's only contain more than one string
+/// if the origin was a visual block.
+#[derive(Debug, Default)]
 pub struct Yank {
-    /// Yanked text.
-    /// Only contains more than one string if this was a visual block.
-    pub list: Vec<String>,
-}
-
-impl Default for Yank {
-    fn default() -> Self {
-        Self {
-            list: Vec::with_capacity(8),
-        }
-    }
+    pub file: String,
+    pub named: [Vec<String>; 26],
+    pub numbered: [Vec<String>; 10],
 }
 
 /// Mark_ data
@@ -332,17 +326,15 @@ pub enum Vim {
     AppendLine(u32),
     Change(u32, Motion),
     Char(char),
-    CopyClipboard(u32, Motion),
     Dedent(u32),
-    Delete(u32, Motion),
+    Delete(u32, Motion), // todo: register usage
     History(u32, History),
     Indent(u32),
     Insert(u32),
     JoinLines(u32),
     Mark(Mark),
     Move(u32, Motion),
-    Paste(u32, BlockCursor),
-    PasteClipboard(u32, BlockCursor),
+    Paste(u32, Register, BlockCursor, PasteOpt),
     PrependLine(u32),
     Redo(u32),
     Repeat(u32),
@@ -352,7 +344,7 @@ pub enum Vim {
     Visual(bool),
     VisualSwapDiagonal,
     VisualSwapLead,
-    Yank(u32, Motion),
+    Yank(u32, Register, Motion),
 }
 
 impl Vim {
@@ -479,6 +471,33 @@ pub enum Mark {
     ChangeStart,
     ChangeEnd,
     Jump,
+}
+
+#[derive(Debug, Default, PartialEq, Eq, Clone, Copy)]
+pub enum PasteOpt {
+    #[default]
+    None,
+    Indent,
+    CursorAtEnd,
+}
+
+#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+pub enum Register {
+    Sink,
+    Named(char),
+    Append(char),
+    Numbered(u8),
+    Clipboard,
+    Match,
+    Insert,
+    File,
+    Cmd,
+}
+
+impl Default for Register {
+    fn default() -> Self {
+        Register::Numbered(0)
+    }
 }
 
 /// VI mode.

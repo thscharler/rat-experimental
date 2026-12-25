@@ -415,19 +415,17 @@ fn execute_preliminary_normal(
         Vim::NoOp => TextOutcome::Unchanged,
 
         Vim::Change(mul, Motion::SearchForward(s))
-        | Vim::CopyClipboard(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
-        | Vim::Yank(mul, Motion::SearchForward(s)) => {
+        | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
             search_fwd(*mul, s, true, state, vi)?;
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
         }
         Vim::Change(mul, Motion::SearchBack(s))
-        | Vim::CopyClipboard(mul, Motion::SearchBack(s))
         | Vim::Delete(mul, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
-        | Vim::Yank(mul, Motion::SearchBack(s)) => {
+        | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
             search_back(*mul, s, true, state, vi)?;
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
@@ -478,12 +476,8 @@ fn execute_repeat_normal(
             join_line(*mul, state, vi);
             TextOutcome::TextChanged
         }
-        Vim::Paste(mul, cur) => {
-            paste_text(*mul, *cur, state, vi);
-            TextOutcome::Changed
-        }
-        Vim::PasteClipboard(mul, cur) => {
-            paste_clipboard_text(*mul, *cur, state, vi);
+        Vim::Paste(mul, register, cursor, opt) => {
+            paste_text(*mul, *register, *cursor, *opt, state, vi);
             TextOutcome::Changed
         }
         Vim::PrependLine(mul) => {
@@ -520,10 +514,6 @@ fn execute_plain_normal(
         Vim::Change(mul, m) => {
             begin_change_text(*mul, m, state, vi)?;
             TextOutcome::TextChanged
-        }
-        Vim::CopyClipboard(mul, m) => {
-            copy_clipboard_text(*mul, m, state, vi)?;
-            TextOutcome::Unchanged
         }
         Vim::Dedent(_mul) => {
             todo!()
@@ -567,12 +557,8 @@ fn execute_plain_normal(
             move_cursor(*mul, m, state, vi)?;
             TextOutcome::Changed
         }
-        Vim::Paste(mul, cur) => {
-            paste_text(*mul, *cur, state, vi);
-            TextOutcome::TextChanged
-        }
-        Vim::PasteClipboard(mul, cur) => {
-            paste_clipboard_text(*mul, *cur, state, vi);
+        Vim::Paste(mul, register, cursor, opt) => {
+            paste_text(*mul, *register, *cursor, *opt, state, vi);
             TextOutcome::TextChanged
         }
         Vim::PrependLine(_mul) => {
@@ -623,8 +609,8 @@ fn execute_plain_normal(
             begin_visual(*block, state, vi);
             TextOutcome::Changed
         }
-        Vim::Yank(mul, m) => {
-            yank_text(*mul, m, state, vi)?;
+        Vim::Yank(mul, register, m) => {
+            yank_text(*mul, *register, m, state, vi)?;
             TextOutcome::Changed
         }
         cmd => unimplemented!("{:?}", cmd),
@@ -722,10 +708,6 @@ fn execute_plain_visual(
             visual_change(state, vi);
             TextOutcome::Changed
         }
-        Vim::CopyClipboard(_, _) => {
-            visual_copy_clipboard(state, vi);
-            TextOutcome::Changed
-        }
         Vim::Delete(_, _) => {
             visual_delete(state, vi);
             TextOutcome::TextChanged
@@ -742,8 +724,8 @@ fn execute_plain_visual(
             visual_swap_lead(state, vi);
             TextOutcome::Changed
         }
-        Vim::Yank(_, _) => {
-            visual_yank(state, vi);
+        Vim::Yank(_, register, _) => {
+            visual_yank(*register, state, vi);
             TextOutcome::Changed
         }
         r => unimplemented!("{:?}", r),
@@ -762,19 +744,17 @@ fn execute_preliminary_visual(
     let r = match vim {
         Vim::NoOp => TextOutcome::Unchanged,
         Vim::Change(mul, Motion::SearchForward(s))
-        | Vim::CopyClipboard(mul, Motion::SearchForward(s))
         | Vim::Delete(mul, Motion::SearchForward(s))
         | Vim::Move(mul, Motion::SearchForward(s))
-        | Vim::Yank(mul, Motion::SearchForward(s)) => {
+        | Vim::Yank(mul, _, Motion::SearchForward(s)) => {
             search_fwd(*mul, s, true, state, vi)?;
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
         }
         Vim::Change(mul, Motion::SearchBack(s))
-        | Vim::CopyClipboard(mul, Motion::SearchBack(s))
         | Vim::Delete(mul, Motion::SearchBack(s))
         | Vim::Move(mul, Motion::SearchBack(s))
-        | Vim::Yank(mul, Motion::SearchBack(s)) => {
+        | Vim::Yank(mul, _, Motion::SearchBack(s)) => {
             search_back(*mul, s, true, state, vi)?;
             scroll_to_search_idx(state, vi);
             TextOutcome::Changed
@@ -802,7 +782,6 @@ fn is_normal_memo(vim: &Vim) -> bool {
         Vim::AppendLine(..) => true,
         Vim::Change(..) => true,
         Vim::Char(..) => false,
-        Vim::CopyClipboard(..) => false,
         Vim::Dedent(..) => true,
         Vim::Delete(..) => true,
         Vim::History(..) => false,
@@ -812,7 +791,6 @@ fn is_normal_memo(vim: &Vim) -> bool {
         Vim::Mark(..) => false,
         Vim::Move(..) => false,
         Vim::Paste(..) => true,
-        Vim::PasteClipboard(..) => true,
         Vim::PrependLine(..) => true,
         Vim::Redo(..) => false,
         Vim::Repeat(..) => false,
