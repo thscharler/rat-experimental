@@ -1,7 +1,7 @@
 use crate::error::VimError;
 use crate::handle::motion_op::*;
 use crate::handle::query::*;
-use crate::{Mark, Mode, Motion, VI};
+use crate::{Mark, Mode, Motion, Register, VI};
 use crate::{STYLE_VISUAL, TextPosition};
 use rat_widget::textarea::TextAreaState;
 
@@ -54,7 +54,7 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
         q_set_mark(Mark::VisualAnchor, vpos, vi);
     }
 
-    vi.yank.list.clear();
+    let mut deleted = Vec::new(); // todo: maybe opt
 
     state.begin_undo_seq();
     loop {
@@ -62,12 +62,15 @@ pub fn visual_delete(state: &mut TextAreaState, vi: &mut VI) {
             break;
         };
         let r = state.byte_range(r);
-        vi.yank.list.push(state.str_slice(r).into_owned());
+        deleted.push(state.str_slice(r).into_owned());
         state.delete_range(r);
     }
     state.end_undo_seq();
 
-    vi.yank.list.reverse();
+    deleted.reverse();
+    vi.yank.numbered[0] = deleted.clone();
+    vi.yank.numbered[1..=9].rotate_right(1);
+    vi.yank.numbered[1] = deleted;
 
     vi.mode = Mode::Normal;
     vi.visual.clear();
@@ -96,9 +99,9 @@ pub fn visual_change(state: &mut TextAreaState, vi: &mut VI) {
 }
 
 /// Ends a visual change and applies it to the multi selection.
-pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) {
+pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) -> Result<bool, VimError> {
     let Some((r, _)) = vi.visual.list.first() else {
-        unreachable!("invalid change");
+        return Err(VimError::InvalidMode);
     };
     let new_cursor = state.byte_pos(r.start);
 
@@ -124,40 +127,66 @@ pub fn end_visual_change(state: &mut TextAreaState, vi: &mut VI) {
 
     vi.mode = Mode::Normal;
     vi.visual.clear();
+
+    Ok(true)
 }
 
-pub fn visual_yank(state: &mut TextAreaState, vi: &mut VI) {
+pub fn visual_yank(register: Register, state: &mut TextAreaState, vi: &mut VI) -> bool {
     // undo would restore these.
     state.remove_style_fully(STYLE_VISUAL);
 
-    vi.yank.list.clear();
-    for (r, _) in &vi.visual.list {
-        let r = state.byte_range(r.clone());
-        vi.yank.list.push(state.str_slice(r).into_owned())
+    if matches!(
+        register,
+        Register::Sink | Register::Match | Register::Insert | Register::File | Register::Cmd
+    ) {
+        vi.mode = Mode::Normal;
+        vi.visual.clear();
+        return true;
+    }
+
+    match register {
+        Register::Named(r) => {
+            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+            vi.yank.named[register].clear();
+            for (r, _) in &vi.visual.list {
+                let r = state.byte_range(r.clone());
+                let text = state.str_slice(r).into_owned();
+                vi.yank.named[register].push(text);
+            }
+        }
+        Register::Append(r) => {
+            let register = (u8::try_from(r).expect("u8") - b'a') as usize;
+            for (r, _) in &vi.visual.list {
+                let r = state.byte_range(r.clone());
+                let text = state.str_slice(r).into_owned();
+                vi.yank.named[register].push(text);
+            }
+        }
+        Register::Numbered(r) => {
+            let register = r as usize;
+            vi.yank.named[register].clear();
+            for (r, _) in &vi.visual.list {
+                let r = state.byte_range(r.clone());
+                let text = state.str_slice(r).into_owned();
+                vi.yank.named[register].push(text);
+            }
+        }
+        Register::Clipboard => {
+            let mut text = vi.alloc_tmp();
+            for (r, _) in &vi.visual.list {
+                let r = state.byte_range(r.clone());
+                text.push_str(state.str_slice(r).as_ref());
+                text.push('\n');
+            }
+            if let Some(clip) = state.clipboard() {
+                _ = clip.set_string(text.as_ref());
+            }
+        }
+        _ => unreachable!(),
     }
 
     vi.mode = Mode::Normal;
     vi.visual.clear();
-}
 
-pub fn visual_copy_clipboard(state: &mut TextAreaState, vi: &mut VI) {
-    if state.clipboard().is_none() {
-        return;
-    };
-
-    // undo would restore these.
-    state.remove_style_fully(STYLE_VISUAL);
-
-    let mut buf = String::new();
-    for (r, _) in &vi.visual.list {
-        let r = state.byte_range(r.clone());
-        buf.push_str(state.str_slice(r).as_ref());
-        buf.push('\n');
-    }
-
-    let clip = state.clipboard().expect("clip");
-    _ = clip.set_string(buf.as_str());
-
-    vi.mode = Mode::Normal;
-    vi.visual.clear();
+    true
 }
