@@ -31,10 +31,10 @@ rat-menu = { version = "4.0" }
 rat-popup = { version = "3.3" }
 rat-reloc = { version = "2.0" }
 rat-salsa = { version = "5.0" }
-rat-scrolled = { version = "2.2" }
+rat-scrolled = { version = "2.3" }
 rat-text = { version = "4.0" }
 rat-theme4 = { version = "5.0" }
-rat-widget = { version = "4.0" }
+rat-widget = { version = "4.1" }
 rat-widget-extra = { version = "2.2" }
 
 [workspace.lints.clippy]
