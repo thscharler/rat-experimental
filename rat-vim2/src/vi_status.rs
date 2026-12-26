@@ -78,8 +78,8 @@ impl<'a> StatefulWidget for VIStatus<'a> {
 
         let pos_style = self.pos_style.unwrap_or(self.style);
         let normal_style = self.normal_style.unwrap_or(Style::new().on_green());
-        let insert_style = self.normal_style.unwrap_or(Style::new().on_blue());
-        let visual_style = self.normal_style.unwrap_or(Style::new().on_yellow());
+        let insert_style = self.insert_style.unwrap_or(Style::new().on_blue());
+        let visual_style = self.visual_style.unwrap_or(Style::new().on_yellow());
 
         let mut status = StatusLineStacked::new();
 
