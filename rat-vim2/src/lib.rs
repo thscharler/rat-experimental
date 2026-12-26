@@ -1,22 +1,4 @@
-//!
-//! This implements VIM style editing for a
-//! [rat_widget::textarea::TextAreaState].
-//!
-//! It needs some extra state stored in a `VI` struct.
-//!
-//! ```
-//! # use rat_vim2::VI;
-//! # use rat_widget::textarea::TextAreaState;
-//! # use rat_widget::event::HandleEvent;
-//!
-//! # let event = ratatui_crossterm::crossterm::event::Event::FocusGained;
-//!
-//! let mut state = TextAreaState::default();
-//! let mut vi = VI::default();
-//!
-//! state.handle(event, &mut VI)?;
-//!
-//! ```
+#![doc = include_str!("../readme.md")]
 
 use rat_widget::text::HasScreenCursor;
 pub(crate) use rat_widget::text::{TextPosition, upos_type};
