@@ -455,9 +455,13 @@ fn execute_preliminary_normal(
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Repeat the last normal command.
@@ -481,42 +485,54 @@ fn execute_repeat_normal(
             insert_str(1, state, vi);
             TextOutcome::TextChanged
         }
-        Vim::Dedent(_mul) => {
-            todo!()
-        }
+        Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
         Vim::Delete(mul, m) => {
-            delete_text(*mul, m, state, vi)?;
-            TextOutcome::TextChanged
+            if delete_text(*mul, m, state, vi)? {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
-        Vim::Indent(_mul) => {
-            todo!()
-        }
+        Vim::Indent(_mul) => return Err(VimError::Unimplemented),
         Vim::Insert(mul) => {
             insert_str(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::JoinLines(mul) => {
-            join_line(*mul, state, vi);
-            TextOutcome::TextChanged
+            if join_line(*mul, state, vi) {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Paste(mul, register, cursor, opt) => {
-            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
-            TextOutcome::Changed
+            if paste_text(*mul, *register, *cursor, *opt, state, vi)? {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::PrependLine(mul) => {
             prepend_line_str(*mul, state, vi);
             TextOutcome::TextChanged
         }
         Vim::Replace(mul, c) => {
-            replace_text(*mul, *c, state, vi)?;
-            TextOutcome::TextChanged
+            if replace_text(*mul, *c, state, vi)? {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Execute a command in Normal mode.
@@ -539,12 +555,13 @@ fn execute_plain_normal(
             begin_change_text(*mul, m, state, vi)?;
             TextOutcome::TextChanged
         }
-        Vim::Dedent(_mul) => {
-            todo!()
-        }
+        Vim::Dedent(_mul) => return Err(VimError::Unimplemented),
         Vim::Delete(mul, m) => {
-            delete_text(*mul, m, state, vi)?;
-            TextOutcome::TextChanged
+            if delete_text(*mul, m, state, vi)? {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::History(mul, History::NextJump) => {
             jump_history(*mul as i32, state, vi);
@@ -562,16 +579,17 @@ fn execute_plain_normal(
             jump_change(-(*mul as i32), state, vi);
             TextOutcome::Changed
         }
-        Vim::Indent(_mul) => {
-            todo!()
-        }
+        Vim::Indent(_mul) => return Err(VimError::Unimplemented),
         Vim::Insert(_mul) => {
             begin_insert(state, vi);
             TextOutcome::Changed
         }
         Vim::JoinLines(mul) => {
-            join_line(*mul, state, vi);
-            TextOutcome::TextChanged
+            if join_line(*mul, state, vi) {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Mark(mark) => {
             set_mark(*mark, state, vi);
@@ -582,67 +600,107 @@ fn execute_plain_normal(
             TextOutcome::Changed
         }
         Vim::Paste(mul, register, cursor, opt) => {
-            paste_text(*mul, *register, *cursor, *opt, state, vi)?;
-            TextOutcome::TextChanged
+            if paste_text(*mul, *register, *cursor, *opt, state, vi)? {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::PrependLine(_mul) => {
             begin_prepend_line(state, vi);
             TextOutcome::TextChanged
         }
         Vim::Redo(mul) => {
-            redo(*mul, state, vi);
-            TextOutcome::TextChanged
+            if redo(*mul, state, vi) {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Replace(mul, c) => {
-            replace_text(*mul, *c, state, vi)?;
-            TextOutcome::TextChanged
+            if replace_text(*mul, *c, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(mul, Scrolling::PageUp) => {
-            scroll_page_up(*mul, state, vi);
-            TextOutcome::Changed
+            if scroll_page_up(*mul, state, vi) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(mul, Scrolling::PageDown) => {
-            scroll_page_down(*mul, state, vi);
-            TextOutcome::Changed
+            if scroll_page_down(*mul, state, vi) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(mul, Scrolling::Up) => {
-            scroll_up(*mul, state);
-            TextOutcome::Changed
+            if scroll_up(*mul, state) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(mul, Scrolling::Down) => {
-            scroll_down(*mul, state);
-            TextOutcome::Changed
+            if scroll_down(*mul, state) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(_, Scrolling::MiddleOfScreen) => {
-            scroll_cursor_to_middle(state);
-            TextOutcome::Changed
+            if scroll_cursor_to_middle(state) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(_, Scrolling::TopOfScreen) => {
-            scroll_cursor_to_top(state);
-            TextOutcome::Changed
+            if scroll_cursor_to_top(state) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Scroll(_, Scrolling::BottomOfScreen) => {
-            scroll_cursor_to_bottom(state);
-            TextOutcome::Changed
+            if scroll_cursor_to_bottom(state) {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Undo(mul) => {
-            undo(*mul, state, vi);
-            TextOutcome::TextChanged
+            if undo(*mul, state, vi) {
+                TextOutcome::TextChanged
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         Vim::Visual(block) => {
             begin_visual(*block, state, vi);
             TextOutcome::Changed
         }
         Vim::Yank(mul, register, m) => {
-            yank_text(*mul, *register, m, state, vi)?;
-            TextOutcome::Changed
+            if yank_text(*mul, *register, m, state, vi)? {
+                TextOutcome::Changed
+            } else {
+                TextOutcome::Unchanged
+            }
         }
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Execute a text insert.
@@ -670,9 +728,13 @@ fn execute_insert(
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Parse a visual command and execute when done.
@@ -763,9 +825,13 @@ fn execute_plain_visual(
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Some things can be executed before input of the command is finished.
@@ -795,9 +861,13 @@ fn execute_preliminary_visual(
         _ => return Err(VimError::InvalidCommand),
     };
 
-    sync_styles(state, vi);
+    let s = if sync_styles(state, vi) {
+        TextOutcome::Changed
+    } else {
+        TextOutcome::Unchanged
+    };
 
-    Ok(r)
+    Ok(max(r, s))
 }
 
 /// Remember the visual command for repeat?
